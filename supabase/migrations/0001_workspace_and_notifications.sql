@@ -131,7 +131,7 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 set search_path = ''
-as $
+as $fn$
 declare new_workspace uuid;
 begin
   insert into public.workspaces(name,created_by) values ('My Space',new.id) returning id into new_workspace;
@@ -139,7 +139,7 @@ begin
   insert into public.notification_preferences(user_id) values (new.id);
   return new;
 end;
-$;
+$fn$;
 revoke execute on function public.handle_new_user() from public;
 drop trigger if exists on_auth_user_created_opencraft on auth.users;
 create trigger on_auth_user_created_opencraft after insert on auth.users for each row execute procedure public.handle_new_user();
