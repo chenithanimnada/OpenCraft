@@ -1,0 +1,39 @@
+name: Build OpenCraft
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "worker/**"
+      - "README.md"
+      - ".github/workflows/**"
+      - "supabase/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "worker/**"
+      - "wrangler.jsonc"
+      - "index.html"
+      - ".env.production"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "worker/**"
+      - "wrangler.jsonc"
+      - "index.html"
+      - ".env.production"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build

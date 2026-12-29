@@ -1,37 +1,46 @@
 # OpenCraft
 
-OpenCraft is an independent, open-source workspace for documents, tasks, planning and integrations. It is inspired by familiar productivity patterns, but uses original code, styling and product identity. It is not affiliated with Craft.
+OpenCraft is an independent, open-source workspace for documents, tasks, planning and integrations. It is built independently with familiar productivity patterns as a reference.
 
-## Current prototype
+## Current stack
 
-The app is a lightweight, no-build HTML/CSS/JavaScript project. It currently includes:
+- React + TypeScript + Vite
+- Tailwind CSS v4
+- shadcn/ui component conventions with Radix UI primitives
+- Lucide icons
+- Supabase (Postgres, Auth and Row Level Security) — database provisioned; app integration in progress
+- Cloudflare Workers static assets
 
-- A workspace sidebar and document library
-- Editable documents with headings, lists, to-dos, quotes, callouts and slash commands
-- Browser-local autosave for documents, folders, tasks and preferences
-- Tasks with inbox, today, upcoming and all-task views
-- A month calendar using task due dates
-- Connection placeholders for MCP and API integrations
-- Appearance settings, light/dark themes, accent colors and glass intensity
-- Workspace JSON export and import
+## Development
 
-## Run locally
+```bash
+npm install
+npm run dev
+```
 
-Open \`index.html\` in a modern browser. No build tools or package installation are required. Inter is loaded from Google Fonts when an internet connection is available; system sans-serif fonts are used as fallbacks.
+Create a local `.env` from `.env.example` and add the Supabase project URL and publishable key. Never commit private or service-role keys.
 
-## Important limitations
+## Build and deploy
 
-This version stores data in the current browser's local storage. It does not yet provide accounts, cloud sync, real MCP/API connections, file uploads, real-time collaboration or server-side storage. Those require a backend and authentication layer.
+```bash
+npm run build
+npm run deploy
+```
 
-## Roadmap
+The Cloudflare Worker serves the Vite build from `dist/`. Configure the Cloudflare account and deployment permissions before deploying.
 
-- [ ] Cloudflare Worker API and D1 persistence
-- [ ] Authentication and multi-device sync
-- [ ] Richer block types, embeds, uploads and document styling
-- [ ] Real API/MCP connection management
-- [ ] Sharing and collaboration
-- [ ] Search indexing and keyboard-command palette
+## Database
 
-## License
+The initial schema is in `supabase/migrations/0001_workspace_and_notifications.sql`; private function hardening is in `0002_harden_private_functions.sql`. The dedicated Singapore project has both migrations applied and verified. It establishes workspace membership, folders, documents, document blocks, tasks, notification inbox rows and per-user notification preferences with Row Level Security.
 
-MIT. See [LICENSE](LICENSE).
+Notifications are scaffolded as an in-app inbox first. Browser notifications remain opt-in; email and push delivery will be implemented in a later phase.
+
+## Current implementation status
+
+The React workspace shell, document cards/editor, tasks, calendar, connections, appearance settings and notification centre are implemented. Supabase email authentication and workspace/document/block/task/folder/notification-preference persistence are wired into the app. Existing local documents and tasks are copied into a new account's workspace on its first sync. The editor supports paragraphs, headings, bullets, checklists, quotes and code blocks. Workspace invitations use expiring single-use links with editor/viewer roles; private attachments are stored in Supabase Storage with membership-based access and signed download links. In-app notifications use Supabase Realtime, with optional browser alerts. Browser storage remains a local fallback. Automated email delivery and Web Push still require a configured email provider and VAPID credentials.
+
+Cloudflare Workers Builds is configured to deploy only the `main` branch. Preview deployments are disabled to avoid unnecessary builds; source/build path filters and build caching are enabled.
+
+OpenCraft is MIT licensed.
+
+Email invitations use the Cloudflare Worker `/api/send-invite` endpoint. Configure `RESEND_API_KEY` and `MAIL_FROM` as Worker secrets/vars to activate delivery. Until configured, the app offers a secure copyable invite link.
