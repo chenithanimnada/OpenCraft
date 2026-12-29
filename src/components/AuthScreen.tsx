@@ -1,36 +1,44 @@
-import {useState, type FormEvent} from "react";
-import {LockKeyhole, Mail, Sparkles} from "lucide-react";
+import {useState} from "react";
+import {Sparkles} from "lucide-react";
 import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
 import {supabase} from "@/lib/supabase";
 
 export function AuthScreen(){
-  const [mode,setMode]=useState<"signin"|"signup">("signin");
-  const [email,setEmail]=useState("");
-  const [password,setPassword]=useState("");
   const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState("");
   const [error,setError]=useState("");
-  const submit=async(e:FormEvent)=>{
-    e.preventDefault();
+
+  const signInWithGoogle=async()=>{
     if(!supabase)return;
-    setBusy(true);setError("");setMessage("");
-    const result=mode==="signin"
-      ? await supabase.auth.signInWithPassword({email,password})
-      : await supabase.auth.signUp({email,password});
-    setBusy(false);
-    if(result.error){setError(result.error.message);return;}
-    if(mode==="signup"&&!result.data.session)setMessage("Check your email to confirm your account, then sign in.");
+    setBusy(true);
+    setError("");
+    const {error}=await supabase.auth.signInWithOAuth({
+      provider:"google",
+      options:{redirectTo:window.location.origin}
+    });
+    if(error){
+      setError(error.message);
+      setBusy(false);
+    }
   };
-  return <div className="auth-shell"><form className="auth-card" onSubmit={submit}>
-    <div className="auth-mark"><Sparkles size={22}/></div>
-    <div className="eyebrow">YOUR SPACE, YOUR PACE</div>
-    <h1>{mode==="signin"?"Welcome back":"Create your space"}</h1>
-    <p>{mode==="signin"?"Sign in to continue to your OpenCraft workspace.":"Your private workspace will be created automatically."}</p>
-    <label>Email address</label><div className="auth-input"><Mail size={16}/><Input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></div>
-    <label>Password</label><div className="auth-input"><LockKeyhole size={16}/><Input type="password" required minLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></div>
-    {error&&<div className="auth-error">{error}</div>}{message&&<div className="auth-message">{message}</div>}
-    <Button type="submit" className="w-full" disabled={busy}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</Button>
-    <button type="button" className="auth-switch" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setError("");setMessage("");}}>{mode==="signin"?"New to OpenCraft? Create an account":"Already have an account? Sign in"}</button>
-  </form></div>;
+
+  return <div className="auth-shell">
+    <div className="auth-card">
+      <div className="auth-mark"><Sparkles size={22}/></div>
+      <div className="eyebrow">YOUR SPACE, YOUR PACE</div>
+      <h1>Welcome to OpenCraft</h1>
+      <p>Sign in or create your workspace with your Google account.</p>
+      <Button type="button" variant="outline" className="auth-google-button" onClick={signInWithGoogle} disabled={busy||!supabase}>
+        <svg aria-hidden="true" viewBox="0 0 48 48" className="google-mark">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.42 38.03 46.98 31.95 46.98 24.55Z"/>
+          <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.88 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+        </svg>
+        {busy?"Connecting to Google…":"Continue with Google"}
+      </Button>
+      {error&&<div className="auth-error" role="alert">{error}</div>}
+      <div className="auth-divider"><span>SECURE SIGN-IN</span></div>
+      <p className="auth-footnote">OpenCraft uses Google to verify your identity. We don't offer email-and-password registration.</p>
+    </div>
+  </div>;
 }
