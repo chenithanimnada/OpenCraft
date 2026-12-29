@@ -1,22 +1,23 @@
 # OpenCraft
 
-An independent, open-source Craft-inspired workspace project.
+An independent, open-source workspace project inspired by the general ideas behind document and task applications. It is not affiliated with Craft and does not use Craft's proprietary source code, branding, or assets.
 
-## Status
+## Current status
 
-Early prototype. This project is independently implemented and is not affiliated with or endorsed by Craft. It does not include Craft's proprietary source code or assets.
+Early responsive landing-page prototype. The sample checklist uses native browser checkboxes and is not persisted. This is not yet a full document editor or backend.
 
-## Getting started
+## Run locally
 
-Open `index.html` in a modern browser.
+Open `index.html` in a modern browser. No build tools or dependencies are required.
 
 ## Roadmap
 
-- [ ] Build the document editor
+- [ ] Build an editable document experience
 - [ ] Add pages and nested navigation
 - [ ] Add blocks, slash commands, and keyboard shortcuts
 - [ ] Add local persistence and export
+- [ ] Add search and workspace organization
 
 ## License
 
-MIT (see `LICENSE`).
+MIT. See [LICENSE](LICENSE).
