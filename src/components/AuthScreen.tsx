@@ -30,7 +30,7 @@ export function AuthScreen(){
     <label>Email address</label><div className="auth-input"><Mail size={16}/><Input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></div>
     <label>Password</label><div className="auth-input"><LockKeyhole size={16}/><Input type="password" required minLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></div>
     {error&&<div className="auth-error">{error}</div>}{message&&<div className="auth-message">{message}</div>}
-    <Button type="submit" block disabled={busy}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</Button>
+    <Button type="submit" className="w-full" disabled={busy}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</Button>
     <button type="button" className="auth-switch" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setError("");setMessage("");}}>{mode==="signin"?"New to OpenCraft? Create an account":"Already have an account? Sign in"}</button>
   </form></div>;
 }
