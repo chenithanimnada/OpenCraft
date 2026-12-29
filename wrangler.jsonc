@@ -3,5 +3,13 @@
   "name": "opencraft",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-29",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application" }
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "SUPABASE_URL": "https://zhhgxffdchgrfhlgoimz.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_fExDhjnYTWMQYrjinX3bgw_J4HdmGx7"
+  }
 }
