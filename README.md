@@ -42,3 +42,5 @@ The React workspace shell, document cards/editor, tasks, calendar, connections, 
 Cloudflare Workers Builds is configured to deploy only the `main` branch. Preview deployments are disabled to avoid unnecessary builds; source/build path filters and build caching are enabled.
 
 OpenCraft is MIT licensed.
+
+Email invitations use the Cloudflare Worker `/api/send-invite` endpoint. Configure `RESEND_API_KEY` and `MAIL_FROM` as Worker secrets/vars to activate delivery. Until configured, the app offers a secure copyable invite link.
