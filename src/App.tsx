@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {supabase,isSupabaseConfigured} from "@/lib/supabase";
 import {AuthScreen} from "@/components/AuthScreen";
+import {BrandMark} from "@/components/BrandMark";
 import {DocumentEditor} from "@/components/DocumentEditor";
 import {AttachmentsPanel,InviteDialog} from "@/components/WorkspaceDialogs";
 import {Activity, Bell, BookOpen, CalendarDays, Check, CheckCheck, ChevronDown, ChevronRight, FileText, Folder, Grid2X2, Inbox, LayoutGrid, List, LogOut, Menu, MoreHorizontal, PanelRight, Plus, Search, Settings2, Share2, Sparkles, Star, Users, X, Zap} from "lucide-react";
@@ -42,7 +43,7 @@ export default function App(){
  if(authLoading)return <div className="auth-shell"><div className="auth-loading">Opening your workspace…</div></div>;
  if(isSupabaseConfigured&&!authUser)return <AuthScreen/>;
  return <div className={"app-shell "+(dark?"dark-mode":"")}>
- <aside className={"sidebar "+(mobile?"mobile-open":"")}><div className="brand-row"><div className="brand-mark">o</div><b className="brand-name">opencraft</b><button className="icon-button tiny"><ChevronDown size={14}/></button><button className="mobile-close icon-button" onClick={()=>setMobile(false)}><X size={17}/></button></div>
+ <aside className={"sidebar "+(mobile?"mobile-open":"")}><div className="brand-row"><BrandMark className="brand-mark" /><b className="brand-name">opencraft</b><button className="icon-button tiny"><ChevronDown size={14}/></button><button className="mobile-close icon-button" onClick={()=>setMobile(false)}><X size={17}/></button></div>
  <button className="space-switch"><span className="space-avatar">C</span><span><b>My Space</b><small>Personal workspace</small></span><ChevronDown size={14}/></button>
  <Button className="new-document" onClick={()=>setNewDoc(true)}><Plus size={16}/> New Document <kbd>⌘ N</kbd></Button>
  <div className="sidebar-scroll"><div className="nav-label">WORKSPACE</div>{nav("All Docs",LayoutGrid)}{nav("Tasks",CheckCheck)}{nav("Calendar",CalendarDays)}{nav("Connections",Zap)}<Separator className="my-4"/><div className="nav-label">LIBRARY</div>{nav("Shared with Me",Users)}{nav("Templates",BookOpen)}{nav("Starred",Star)}<Separator className="my-4"/><div className="nav-label folder-label">FOLDERS<button onClick={createFolder} title="Create folder">+</button></div>{folders.map(f=><button key={f.id} className={"nav-item "+(selectedFolder===f.name?"active":"")} onClick={()=>{setPage("All Docs");setSelectedFolder(f.name);setQuery("");setActive(null)}}><Folder size={15}/>{f.name}</button>)}</div>
