@@ -18,7 +18,7 @@ create or replace function public.is_workspace_member(target_workspace uuid)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $ select exists(select 1 from public.workspace_members m where m.workspace_id=target_workspace and m.user_id=(select auth.uid())); $;
+as 'select exists(select 1 from public.workspace_members m where m.workspace_id=target_workspace and m.user_id=(select auth.uid()))';
 revoke execute on function public.is_workspace_member(uuid) from public;
 grant execute on function public.is_workspace_member(uuid) to authenticated;
 
