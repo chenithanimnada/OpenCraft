@@ -1,10 +1,12 @@
 import {useState} from "react";
-import {ArrowUpRight,Check,FileText,Sparkles} from "lucide-react";
+import {ArrowUpRight,Check,FileText,Moon,Sparkles,Sun} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {supabase} from "@/lib/supabase";
 import {BrandMark} from "@/components/BrandMark";
 
-export function AuthScreen(){
+type AuthScreenProps={dark:boolean;onToggleTheme:()=>void};
+
+export function AuthScreen({dark,onToggleTheme}:AuthScreenProps){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const signInWithGoogle=async()=>{
@@ -13,9 +15,9 @@ export function AuthScreen(){
     const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});
     if(error){setError(error.message);setBusy(false);}
   };
-  return <div className="auth-shell auth-redesign">
+  return <div className={"auth-shell auth-redesign "+(dark?"auth-dark":"")}>
     <div className="auth-orbit auth-orbit-one"/><div className="auth-orbit auth-orbit-two"/>
-    <header className="auth-brand"><BrandMark className="auth-brand-mark" /><span>opencraft</span><span className="auth-brand-caption">A quieter place to think</span></header>
+    <header className="auth-brand"><BrandMark className="auth-brand-mark" /><span>opencraft</span><span className="auth-brand-caption">A quieter place to think</span><button type="button" className="icon-button theme-toggle" onClick={onToggleTheme} aria-label={dark?"Switch to light mode":"Switch to dark mode"} title={dark?"Switch to light mode":"Switch to dark mode"}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></header>
     <main className="auth-stage">
       <section className="auth-story">
         <div className="auth-story-copy"><span className="auth-kicker"><Sparkles size={13}/> YOUR SPACE, YOUR PACE</span>
