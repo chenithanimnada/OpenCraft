@@ -1270,3 +1270,106 @@ body { color: #111; background: #f6f6f5; font-weight: 500; }
     -webkit-backdrop-filter: none;
   }
 }
+
+
+/* Theme controls are available before sign-in and inside the workspace. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(0,0,0,.12);
+  border-radius: 12px;
+  background: rgba(255,255,255,.78);
+  color: #111;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease, border-color .18s ease;
+}
+.theme-toggle:hover { background: #e9e9e7; transform: translateY(-1px); }
+.auth-redesign .theme-toggle { margin-left: auto; }
+.app-shell.dark-mode .theme-toggle,
+.auth-redesign.auth-dark .theme-toggle {
+  color: #f7f7f7;
+  background: rgba(55,55,55,.78);
+  border-color: rgba(255,255,255,.2);
+}
+.app-shell.dark-mode .theme-toggle:hover,
+.auth-redesign.auth-dark .theme-toggle:hover { background: #484848; }
+.auth-redesign.auth-dark {
+  color-scheme: dark;
+  --mark-cut: #171717;
+  color: #f7f7f7;
+  background:
+    radial-gradient(ellipse at 15% 18%,rgba(255,255,255,.07),transparent 36%),
+    radial-gradient(ellipse at 82% 82%,rgba(190,190,190,.045),transparent 34%),
+    linear-gradient(135deg,#151515,#202020 54%,#171717);
+}
+.auth-redesign.auth-dark .auth-brand,
+.auth-redesign.auth-dark .auth-brand-mark,
+.auth-redesign.auth-dark .auth-mini-mark,
+.auth-redesign.auth-dark .auth-story h1,
+.auth-redesign.auth-dark .auth-story h1 em,
+.auth-redesign.auth-dark .auth-card-heading h2 { color: #f7f7f7; }
+.auth-redesign.auth-dark .auth-brand-caption,
+.auth-redesign.auth-dark .auth-story-copy>p,
+.auth-redesign.auth-dark .auth-card-heading p,
+.auth-redesign.auth-dark .auth-proof,
+.auth-redesign.auth-dark .auth-kicker,
+.auth-redesign.auth-dark .auth-card-eyebrow,
+.auth-redesign.auth-dark .auth-footer,
+.auth-redesign.auth-dark .auth-card-bottom,
+.auth-redesign.auth-dark .auth-step,
+.auth-redesign.auth-dark .auth-step span,
+.auth-redesign.auth-dark .auth-footnote { color: #d2d2d2!important; }
+.auth-redesign.auth-dark .auth-proof svg,
+.auth-redesign.auth-dark .auth-button-arrow { color: #fff; }
+.auth-redesign.auth-dark .auth-glass-card {
+  background: linear-gradient(145deg,rgba(55,55,55,.94),rgba(31,31,31,.92));
+  border-color: rgba(255,255,255,.16);
+  box-shadow: 0 30px 90px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.12);
+}
+.auth-redesign.auth-dark .auth-card-top,
+.auth-redesign.auth-dark .auth-card-bottom { border-color: rgba(255,255,255,.14); }
+.auth-redesign.auth-dark .auth-glass-card .auth-google-button {
+  color: #111!important;
+  border-color: rgba(255,255,255,.24)!important;
+  background: linear-gradient(110deg,#fff,#e8e8e8)!important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.25),inset 0 1px #fff!important;
+}
+.auth-redesign.auth-dark .auth-secure { color: #d8d8d8; }
+.auth-redesign.auth-dark .auth-secure span { background: rgba(255,255,255,.22); }
+.auth-redesign.auth-dark .showcase-note {
+  border-color: rgba(255,255,255,.18);
+  box-shadow: 0 28px 65px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.12);
+}
+.auth-redesign.auth-dark .showcase-note-back,
+.auth-redesign.auth-dark .showcase-note-front {
+  background: linear-gradient(145deg,rgba(62,62,62,.95),rgba(37,37,37,.9));
+}
+.auth-redesign.auth-dark .showcase-label,
+.auth-redesign.auth-dark .showcase-note-back b,
+.auth-redesign.auth-dark .showcase-note-front h3,
+.auth-redesign.auth-dark .showcase-note-top,
+.auth-redesign.auth-dark .showcase-note-foot,
+.auth-redesign.auth-dark .showcase-note-front p,
+.auth-redesign.auth-dark .showcase-float,
+.auth-redesign.auth-dark .showcase-orb { color: #f2f2f2; }
+.auth-redesign.auth-dark .showcase-note-back i { background: rgba(255,255,255,.2); }
+.auth-redesign.auth-dark .showcase-note-foot { border-color: rgba(255,255,255,.15); }
+.auth-redesign.auth-dark .showcase-float {
+  background: rgba(48,48,48,.9);
+  border-color: rgba(255,255,255,.18);
+  box-shadow: 0 12px 35px rgba(0,0,0,.28);
+}
+.auth-redesign.auth-dark .showcase-orb {
+  background: linear-gradient(145deg,#454545,#282828);
+  border-color: rgba(255,255,255,.18);
+}
+.auth-redesign.auth-dark .showcase-glow {
+  background: radial-gradient(ellipse,rgba(255,255,255,.12),rgba(180,180,180,.05) 48%,transparent 72%);
+}
+@media(max-width:760px) {
+  .auth-redesign .theme-toggle { width: 34px; height: 34px; }
+}
