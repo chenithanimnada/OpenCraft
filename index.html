@@ -1,1 +1,107 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenCraft — Notes, tasks and ideas</title><link rel="stylesheet" href="style.css"></head><body><header><a class="brand" href="#">◈ OpenCraft</a><nav><a href="#features">Features</a><a href="#organize">Organize</a><a href="#start">Get started</a></nav><a class="btn" href="#start">Explore</a></header><main><section class="hero"><span class="eyebrow">YOUR CREATIVE WORKSPACE</span><h1>Notes, tasks and<br>ideas in one place.</h1><p>A calm space to write, plan and organize your thoughts.</p><a class="btn" href="#start">Get started →</a><div class="mock"><aside><b>◈ My workspace</b><p>▦ &nbsp; All documents</p><p>☀ &nbsp; Daily notes</p><p>☆ &nbsp; Favorites</p><hr><small>FOLDERS</small><p>▱ &nbsp; Projects</p><p>▱ &nbsp; Personal</p></aside><article><small>PERSONAL / DAILY NOTES</small><h2>✦ My creative workspace</h2><p>Capture ideas, plan projects, and make room for inspiration.</p><div class="note"><b>Today's priorities</b><p><input type="checkbox"> Outline the project</p><p><input type="checkbox"> Collect references</p><p><input type="checkbox"> Write first draft</p></div></article></div></section><section id="features"><h2>Everything in one workspace</h2><div class="cards"><div><i>✎</i><h3>Write</h3><p>Turn quick thoughts into structured documents.</p></div><div><i>✓</i><h3>Plan</h3><p>Keep tasks alongside your notes.</p></div><div><i>▦</i><h3>Organize</h3><p>Group your work into folders and spaces.</p></div></div></section><section id="organize"><h2>Structure that adapts</h2><p>Use folders, favorites and daily notes to keep your ideas close.</p></section><section id="start"><h2>Start your workspace</h2><p>OpenCraft is an early design prototype. The checklist is interactive but is not saved between visits.</p><a class="btn" href="#">Back to top ↑</a></section></main><footer>OpenCraft · Independent open-source project</footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="OpenCraft — a thoughtful space for documents, notes and ideas.">
+  <title>OpenCraft</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="workspace-switcher">
+        <div class="workspace-mark">o</div>
+        <div class="workspace-meta"><strong>OpenCraft</strong><span>Personal workspace</span></div>
+        <button class="icon-button tiny" id="workspaceMenu" aria-label="Workspace menu">⌄</button>
+      </div>
+      <button class="new-doc-button" id="newDoc"><span>＋</span> New document <kbd>⌘ N</kbd></button>
+      <div class="sidebar-scroll">
+        <div class="nav-group">
+          <button class="nav-item active" data-view="all"><span class="nav-icon">▤</span> All documents</button>
+          <button class="nav-item" data-view="today"><span class="nav-icon">◷</span> Daily notes</button>
+          <button class="nav-item" data-view="favorites"><span class="nav-icon">☆</span> Favorites</button>
+          <button class="nav-item" data-view="shared"><span class="nav-icon">♧</span> Shared with me</button>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-heading"><span>FOLDERS</span><button class="quiet-icon" id="addFolder" aria-label="Add folder">＋</button></div>
+          <div id="folderList">
+            <button class="nav-item folder-item"><span class="nav-icon">▱</span> Projects</button>
+            <button class="nav-item folder-item"><span class="nav-icon">▱</span> Personal</button>
+            <button class="nav-item folder-item"><span class="nav-icon">▱</span> Learning</button>
+          </div>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-heading"><span>RECENT</span><button class="quiet-icon" id="recentMenu" aria-label="Recent menu">···</button></div>
+          <div id="recentList" class="recent-list"></div>
+        </div>
+      </div>
+      <div class="sidebar-bottom">
+        <button class="nav-item"><span class="nav-icon">?</span> Help & feedback</button>
+        <button class="profile-button" id="profileButton">
+          <span class="avatar">C</span><span class="profile-copy"><strong>My account</strong><small>Local workspace</small></span><span class="more">···</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">☰</button>
+          <div class="breadcrumbs"><span>My workspace</span><span class="crumb-separator">/</span><strong id="breadcrumbTitle">Welcome to OpenCraft</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="save-status" id="saveStatus"><i></i> Saved</span>
+          <button class="top-action" id="shareButton">↗ <span>Share</span></button>
+          <button class="top-action" id="moreButton">···</button>
+          <button class="avatar small-avatar">C</button>
+        </div>
+      </header>
+
+      <div class="document-scroll">
+        <article class="document" id="document">
+          <div class="document-toolbar">
+            <div class="doc-location"><span class="location-icon">▱</span><span>Personal</span><span>·</span><span id="docDate">Today</span></div>
+            <button class="doc-options" id="docOptions">···</button>
+          </div>
+          <div class="document-content">
+            <div class="cover-placeholder" id="coverPlaceholder"><button id="addCover">＋ Add cover</button></div>
+            <div class="title-row">
+              <button class="emoji-button" id="emojiButton" aria-label="Change page icon">✳</button>
+              <h1 id="docTitle" contenteditable="true" spellcheck="false">Welcome to OpenCraft</h1>
+            </div>
+            <div class="document-subtitle" contenteditable="true" data-placeholder="Add a subtitle..." id="docSubtitle">A thoughtful space for your notes, plans and ideas.</div>
+            <div class="editor" id="editor" spellcheck="true">
+              <div class="editor-block paragraph" data-type="paragraph"><div class="block-handle">⠿</div><div class="block-content" contenteditable="true">Welcome! This is your workspace. Start writing, organize your thoughts, and make this space yours.</div></div>
+              <div class="editor-block heading" data-type="heading"><div class="block-handle">⠿</div><div class="block-content" contenteditable="true">A place for everything</div></div>
+              <div class="editor-block paragraph" data-type="paragraph"><div class="block-handle">⠿</div><div class="block-content" contenteditable="true">OpenCraft brings documents, notes and tasks together. Click any text to edit it. Type <code>/</code> on an empty line to explore blocks.</div></div>
+              <div class="editor-block checklist" data-type="checklist"><div class="block-handle">⠿</div><input type="checkbox"><div class="block-content" contenteditable="true">Create your first document</div></div>
+              <div class="editor-block checklist" data-type="checklist"><div class="block-handle">⠿</div><input type="checkbox"><div class="block-content" contenteditable="true">Try the slash command menu</div></div>
+              <div class="editor-block checklist" data-type="checklist"><div class="block-handle">⠿</div><input type="checkbox"><div class="block-content" contenteditable="true">Make this workspace yours</div></div>
+              <div class="editor-block paragraph empty-block" data-type="paragraph"><div class="block-handle">⠿</div><div class="block-content" contenteditable="true" data-placeholder="Type '/' for commands, or just start writing..."></div></div>
+            </div>
+            <div class="editor-footer"><span>Made for your ideas.</span><span>OpenCraft · Independent project</span></div>
+          </div>
+        </article>
+      </div>
+      <div class="slash-menu" id="slashMenu" hidden>
+        <div class="slash-search">Insert a block <span>ESC</span></div>
+        <button data-block="paragraph"><b>¶</b><span><strong>Text</strong><small>Plain text</small></span></button>
+        <button data-block="heading"><b>H</b><span><strong>Heading</strong><small>Section heading</small></span></button>
+        <button data-block="subheading"><b>H₂</b><span><strong>Subheading</strong><small>Smaller heading</small></span></button>
+        <button data-block="checklist"><b>☑</b><span><strong>To-do</strong><small>Track a task</small></span></button>
+        <button data-block="bullet"><b>•</b><span><strong>Bulleted list</strong><small>Simple list</small></span></button>
+        <button data-block="numbered"><b>1.</b><span><strong>Numbered list</strong><small>Ordered items</small></span></button>
+        <button data-block="quote"><b>“</b><span><strong>Quote</strong><small>Highlight a thought</small></span></button>
+        <button data-block="divider"><b>―</b><span><strong>Divider</strong><small>Separate sections</small></span></button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
