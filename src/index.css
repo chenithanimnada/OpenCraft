@@ -29,3 +29,112 @@
 .auth-divider{display:flex;align-items:center;gap:12px;margin:7px 0 0;color:#a0a49a;font-size:8px;font-weight:700;letter-spacing:.12em}
 .auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#e9ece4}
 .auth-footnote{font-size:10px!important;line-height:1.7!important;text-align:center;color:#92988a!important;margin:0!important}
+
+
+/* OpenCraft visual system: balanced colour + adaptive frosted glass */
+.app-shell{
+ --oc-bg:#f4f5f8;--oc-panel:rgba(255,255,255,.76);--oc-panel-solid:#fff;
+ --oc-panel-soft:rgba(239,242,249,.78);--oc-text:#282d38;--oc-muted:#777f90;
+ --oc-border:rgba(112,126,153,.18);--oc-accent:#687fae;--oc-accent-soft:#e8edf8;
+ --oc-warm:#c98770;--oc-shadow:0 12px 36px rgba(42,54,79,.07);
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(190,207,242,.24),transparent 34%),
+  radial-gradient(ellipse at 94% 5%,rgba(244,211,197,.2),transparent 30%),var(--oc-bg);
+ color:var(--oc-text);transition:background-color .22s,color .22s;
+}
+.app-shell.dark-mode{
+ --oc-bg:#171c26;--oc-panel:rgba(34,42,57,.78);--oc-panel-solid:#222b39;
+ --oc-panel-soft:rgba(43,53,70,.74);--oc-text:#edf1f8;--oc-muted:#a3aec0;
+ --oc-border:rgba(183,199,226,.14);--oc-accent:#a9bce6;--oc-accent-soft:#303d55;
+ --oc-warm:#e0a28b;--oc-shadow:0 16px 44px rgba(0,0,0,.22);
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(84,112,167,.2),transparent 35%),
+  radial-gradient(ellipse at 94% 5%,rgba(139,91,83,.12),transparent 30%),var(--oc-bg);
+ color-scheme:dark;
+}
+.app-shell:not(.dark-mode){color-scheme:light}
+.app-shell .sidebar,.app-shell .topbar,.app-shell .statusbar,.app-shell .inspector{
+ background:var(--oc-panel);border-color:var(--oc-border);
+ backdrop-filter:blur(28px) saturate(155%);-webkit-backdrop-filter:blur(28px) saturate(155%);
+}
+.app-shell .sidebar{box-shadow:inset -1px 0 rgba(255,255,255,.28)}
+.app-shell .topbar{box-shadow:0 1px 0 rgba(255,255,255,.24)}
+.app-shell .brand-mark{background:linear-gradient(145deg,#778ebc,#596d96);box-shadow:0 4px 12px rgba(85,108,154,.24)}
+.app-shell .space-switch,.app-shell .top-search,.app-shell .view-toggle,.app-shell .task-input-row{
+ background:var(--oc-panel);border-color:var(--oc-border);color:var(--oc-muted);
+ box-shadow:inset 0 1px rgba(255,255,255,.42);
+}
+.app-shell .space-switch b,.app-shell .profile-row b,.app-shell .page-heading h1,
+.app-shell .section-heading h2,.app-shell .document-title,.app-shell .settings-content h2,
+.app-shell .settings-content h3{color:var(--oc-text)}
+.app-shell .space-switch small,.app-shell .profile-row small,.app-shell .page-heading p,
+.app-shell .breadcrumbs,.app-shell .document-meta,.app-shell .saved-label{color:var(--oc-muted)}
+.app-shell .nav-item{color:var(--oc-muted)}
+.app-shell .nav-item:hover,.app-shell .icon-button:hover,.app-shell .insert-option:hover,
+.app-shell .settings-nav button:hover{background:var(--oc-panel-soft);color:var(--oc-text)}
+.app-shell .nav-item.active{background:var(--oc-accent-soft);color:var(--oc-accent)}
+.app-shell .new-document{background:linear-gradient(135deg,#7188b5,#5d7199)!important;box-shadow:0 5px 14px rgba(91,113,157,.2)}
+.app-shell .welcome-banner{
+ border-color:var(--oc-border);
+ background:linear-gradient(112deg,rgba(215,224,244,.78),rgba(246,230,222,.66) 56%,rgba(222,231,239,.76));
+ box-shadow:var(--oc-shadow);backdrop-filter:blur(20px) saturate(145%);
+}
+.app-shell.dark-mode .welcome-banner{
+ background:linear-gradient(112deg,rgba(66,82,116,.76),rgba(94,69,70,.52) 56%,rgba(57,78,96,.72));
+}
+.app-shell .document-card,.app-shell .calendar-card,.app-shell .task-summary,
+.app-shell .task-input-row,.app-shell .connection-card,.app-shell .appearance-card{
+ background:var(--oc-panel)!important;border:1px solid var(--oc-border)!important;
+ color:var(--oc-text);box-shadow:var(--oc-shadow);backdrop-filter:blur(22px) saturate(145%);
+ -webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+.app-shell .document-card:hover{box-shadow:0 15px 38px rgba(47,61,91,.12)}
+.app-shell .doc-card-emoji,.app-shell .space-avatar,.app-shell .notice-icon,.app-shell .connection-icon.violet{
+ background:var(--oc-accent-soft);color:var(--oc-accent)}
+.app-shell .connection-icon.amber{background:rgba(226,190,153,.22);color:var(--oc-warm)}
+.app-shell .doc-card-open h3,.app-shell .notice-row b,.app-shell .task-row,
+.app-shell .connection-card h3,.app-shell .calendar-head h2{color:var(--oc-text)}
+.app-shell .doc-card-open p,.app-shell .doc-card-footer,.app-shell .task-summary span,
+.app-shell .task-row,.app-shell .connection-card p,.app-shell .calendar-weekday{color:var(--oc-muted)}
+.app-shell .editor-toolbar,.app-shell .inspector-tabs,.app-shell .attachments-panel,
+.app-shell .preference-row,.app-shell .sidebar-bottom{border-color:var(--oc-border)}
+.app-shell .inspector-tabs button{color:var(--oc-muted)}
+.app-shell .inspector-tabs button.selected{color:var(--oc-accent);border-color:var(--oc-accent)}
+.app-shell .insert-option,.app-shell .settings-nav button,.app-shell .text-action{color:var(--oc-muted)}
+.app-shell .document-title{caret-color:var(--oc-accent)}
+.app-shell .editor-textarea,.app-shell .block-input-wrap textarea{color:var(--oc-text)}
+.app-shell .editor-textarea::placeholder,.app-shell .block-input-wrap textarea::placeholder{color:var(--oc-muted);opacity:.7}
+.app-shell .block-code textarea{background:var(--oc-panel-soft);color:var(--oc-text)}
+.app-shell .block-add-row button{background:var(--oc-panel);border-color:var(--oc-border);color:var(--oc-muted)}
+.app-shell .block-add-row button:hover{background:var(--oc-accent-soft);color:var(--oc-text)}
+.app-shell .notification-popover,.app-shell [data-radix-popper-content-wrapper]>div{
+ background:var(--oc-panel-solid);border-color:var(--oc-border);color:var(--oc-text);
+ box-shadow:0 18px 55px rgba(26,35,53,.18);backdrop-filter:blur(26px) saturate(160%);
+}
+.app-shell .notice-row:hover{background:var(--oc-panel-soft)}
+.app-shell .new-doc-modal{background:var(--oc-panel-solid);border-color:var(--oc-border);color:var(--oc-text);backdrop-filter:blur(28px)}
+.app-shell .new-doc-modal h2,.app-shell .new-doc-modal input{color:var(--oc-text)}
+.app-shell .new-doc-modal p,.app-shell .preference-row small,.app-shell .appearance-card small{color:var(--oc-muted)}
+.app-shell .appearance-card{box-shadow:none}
+.app-shell .appearance-card.selected{border-color:var(--oc-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--oc-accent) 20%,transparent)}
+.app-shell .light-preview{background:linear-gradient(135deg,#e7edf8,#f7e8df)}
+.app-shell .dark-preview{background:linear-gradient(135deg,#263247,#4a3b43)}
+.app-shell .dialog-select,.app-shell .invite-link{background:var(--oc-panel-soft);border-color:var(--oc-border);color:var(--oc-text)}
+.app-shell .attachment-item{border-color:var(--oc-border);color:var(--oc-muted)}
+.app-shell .statusbar{color:var(--oc-muted)}
+.app-shell .calendar-grid{border-color:var(--oc-border)}
+.app-shell .calendar-weekday,.app-shell .calendar-day{border-color:var(--oc-border)}
+.app-shell .calendar-day{color:var(--oc-text)}
+.app-shell .task-input-row input,.app-shell .top-search input{color:var(--oc-text)}
+.app-shell .task-input-row input::placeholder,.app-shell .top-search input::placeholder{color:var(--oc-muted)}
+.app-shell .icon-button{color:var(--oc-muted)}
+.app-shell .icon-button:hover{color:var(--oc-text)}
+.app-shell .page-heading .eyebrow,.app-shell .nav-label,.app-shell .inspector-caption{color:var(--oc-muted)}
+.app-shell .section-heading span{color:var(--oc-muted)}
+.app-shell .modal-backdrop{background:rgba(20,27,40,.38);backdrop-filter:blur(9px)}
+.app-shell .new-doc-modal .modal-icon{background:var(--oc-accent-soft);color:var(--oc-accent)}
+.app-shell .block-quote{border-color:var(--oc-accent)}
+.app-shell .block-bullet:before{color:var(--oc-accent)}
+.app-shell .auth-shell{color-scheme:light}
+@media(prefers-reduced-motion:reduce){.app-shell,.app-shell *{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:760px){.app-shell .sidebar{background:var(--oc-panel-solid);backdrop-filter:blur(30px) saturate(160%)}}
