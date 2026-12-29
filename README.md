@@ -37,6 +37,8 @@ Notifications are scaffolded as an in-app inbox first. Browser notifications rem
 
 ## Current implementation status
 
-The React workspace shell, document cards/editor, tasks, calendar, connections, appearance settings and notification centre are implemented. Supabase email authentication and the initial workspace/document/task/notification-preference persistence are connected. Browser storage remains a local fallback. Email/push delivery and full collaboration are future work.
+The React workspace shell, document cards/editor, tasks, calendar, connections, appearance settings and notification centre are implemented. Supabase email authentication and workspace/document/task/notification-preference persistence are wired into the app. Existing local documents and tasks are copied into a new account's workspace on its first sync. Browser storage remains a local fallback. Email/push delivery, block-level editor persistence, folder sync and collaboration invitations are future work.
+
+Cloudflare Workers Builds is configured to deploy only the `main` branch. Preview deployments are disabled to avoid unnecessary builds; source/build path filters and build caching are enabled.
 
 OpenCraft is MIT licensed.
