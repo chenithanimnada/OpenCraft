@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "supabase/**"
       - "package.json"
       - "package-lock.json"
       - "vite.config.ts"
