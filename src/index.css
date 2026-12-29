@@ -138,3 +138,23 @@
 .app-shell .auth-shell{color-scheme:light}
 @media(prefers-reduced-motion:reduce){.app-shell,.app-shell *{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:760px){.app-shell .sidebar{background:var(--oc-panel-solid);backdrop-filter:blur(30px) saturate(160%)}}
+
+.app-shell{
+ --color-background:var(--oc-bg);--color-foreground:var(--oc-text);
+ --color-card:var(--oc-panel-solid);--color-card-foreground:var(--oc-text);
+ --color-primary:var(--oc-accent);--color-primary-foreground:#fff;
+ --color-secondary:var(--oc-panel-soft);--color-secondary-foreground:var(--oc-text);
+ --color-muted:var(--oc-panel-soft);--color-muted-foreground:var(--oc-muted);
+ --color-accent:var(--oc-accent-soft);--color-accent-foreground:var(--oc-text);
+ --color-border:var(--oc-border);--color-input:var(--oc-border);--color-ring:var(--oc-accent);
+}
+.app-shell.dark-mode{--color-primary-foreground:#202838}
+body[data-oc-theme="dark"] [data-radix-popper-content-wrapper]>div,
+body[data-oc-theme="dark"] [role="dialog"]{
+ background:#222b39;color:#edf1f8;border-color:rgba(183,199,226,.16);
+ box-shadow:0 18px 55px rgba(0,0,0,.35);color-scheme:dark;
+}
+body[data-oc-theme="dark"] [role="menuitem"],
+body[data-oc-theme="dark"] [role="option"]{color:#dce4f2}
+body[data-oc-theme="dark"] [role="menuitem"]:hover,
+body[data-oc-theme="dark"] [role="option"][data-highlighted]{background:#303d55}
