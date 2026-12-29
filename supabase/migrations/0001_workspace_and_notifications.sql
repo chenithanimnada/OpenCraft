@@ -15,8 +15,12 @@ create table if not exists public.workspace_members (
   primary key (workspace_id,user_id)
 );
 create or replace function public.is_workspace_member(target_workspace uuid)
-returns boolean language sql stable security definer set search_path = public
-as $$ select exists(select 1 from public.workspace_members m where m.workspace_id=target_workspace and m.user_id=auth.uid()); $$;
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $ select exists(select 1 from public.workspace_members m where m.workspace_id=target_workspace and m.user_id=(select auth.uid())); $;
+revoke execute on function public.is_workspace_member(uuid) from public;
+grant execute on function public.is_workspace_member(uuid) to authenticated;
 
 create table if not exists public.folders (
   id uuid primary key default gen_random_uuid(),
@@ -124,8 +128,10 @@ create policy "users can update own notification preferences" on public.notifica
 
 -- Provisioning trigger: each new account receives a private personal workspace and preference row.
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public
-as $$
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $
 declare new_workspace uuid;
 begin
   insert into public.workspaces(name,created_by) values ('My Space',new.id) returning id into new_workspace;
@@ -133,6 +139,18 @@ begin
   insert into public.notification_preferences(user_id) values (new.id);
   return new;
 end;
-$$;
+$;
+revoke execute on function public.handle_new_user() from public;
 drop trigger if exists on_auth_user_created_opencraft on auth.users;
 create trigger on_auth_user_created_opencraft after insert on auth.users for each row execute procedure public.handle_new_user();
+
+
+-- Explicit Data API grants; RLS remains the row-level security boundary.
+grant select, insert, update on public.workspaces to authenticated;
+grant select on public.workspace_members to authenticated;
+grant select, insert, update, delete on public.folders to authenticated;
+grant select, insert, update, delete on public.documents to authenticated;
+grant select, insert, update, delete on public.document_blocks to authenticated;
+grant select, insert, update, delete on public.tasks to authenticated;
+grant select, update on public.notifications to authenticated;
+grant select, insert, update on public.notification_preferences to authenticated;
