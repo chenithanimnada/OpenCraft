@@ -1,22 +1,36 @@
 # OpenCraft
 
-An independent, open-source workspace project inspired by the general ideas behind document and task applications. It is not affiliated with Craft and does not use Craft's proprietary source code, branding, or assets.
+OpenCraft is an independent, open-source workspace for documents, tasks, planning and integrations. It is inspired by familiar productivity patterns, but uses original code, styling and product identity. It is not affiliated with Craft.
 
-## Current status
+## Current prototype
 
-Early responsive landing-page prototype. The sample checklist uses native browser checkboxes and is not persisted. This is not yet a full document editor or backend.
+The app is a lightweight, no-build HTML/CSS/JavaScript project. It currently includes:
+
+- A workspace sidebar and document library
+- Editable documents with headings, lists, to-dos, quotes, callouts and slash commands
+- Browser-local autosave for documents, folders, tasks and preferences
+- Tasks with inbox, today, upcoming and all-task views
+- A month calendar using task due dates
+- Connection placeholders for MCP and API integrations
+- Appearance settings, light/dark themes, accent colors and glass intensity
+- Workspace JSON export and import
 
 ## Run locally
 
-Open `index.html` in a modern browser. No build tools or dependencies are required.
+Open \`index.html\` in a modern browser. No build tools or package installation are required. Inter is loaded from Google Fonts when an internet connection is available; system sans-serif fonts are used as fallbacks.
+
+## Important limitations
+
+This version stores data in the current browser's local storage. It does not yet provide accounts, cloud sync, real MCP/API connections, file uploads, real-time collaboration or server-side storage. Those require a backend and authentication layer.
 
 ## Roadmap
 
-- [ ] Build an editable document experience
-- [ ] Add pages and nested navigation
-- [ ] Add blocks, slash commands, and keyboard shortcuts
-- [ ] Add local persistence and export
-- [ ] Add search and workspace organization
+- [ ] Cloudflare Worker API and D1 persistence
+- [ ] Authentication and multi-device sync
+- [ ] Richer block types, embeds, uploads and document styling
+- [ ] Real API/MCP connection management
+- [ ] Sharing and collaboration
+- [ ] Search indexing and keyboard-command palette
 
 ## License
 
