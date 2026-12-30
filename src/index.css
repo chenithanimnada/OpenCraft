@@ -2541,3 +2541,14 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
   color: #b3d0ed !important;
 }
 .app-shell.dark-mode .calendar-date-panel strong { color: #b3d0ed !important; }
+
+
+/* Keep Tailwind/shadcn semantic foreground tokens in sync with the accessible palette. */
+:root {
+  --color-primary: #4f78a8;
+  --color-accent-foreground: #3d638c;
+}
+.app-shell.dark-mode {
+  --color-primary: #4779ac;
+  --color-accent-foreground: #b3d0ed;
+}
