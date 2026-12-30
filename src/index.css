@@ -2803,3 +2803,20 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .style-panel-footnote{margin:5px 0 0;color:var(--text-tertiary);font-size:8px;line-height:1.5}
 @media(max-width:980px){.document-paper.has-page-background{padding:25px 26px 32px}}
 @media(max-width:640px){.document-paper.has-page-background{padding:18px 15px 25px;border-radius:10px}.document-style-panel{max-height:calc(100dvh - 145px)}}
+
+/* Slash command menu and structural editing */
+.block-input-wrap{position:relative;min-width:0}
+.block-tools button{display:inline-grid;place-items:center;width:23px;height:22px;border-radius:5px;opacity:.8}
+.block-tools button:hover:not(:disabled){background:var(--surface-muted);color:var(--text)}
+.block-tools button:disabled{opacity:.22;cursor:default}
+.document-block-divider{width:100%;height:1px;margin:14px 0 18px;border:0;background:var(--line-strong)}
+.slash-command-menu{position:absolute;z-index:35;top:100%;left:0;width:min(310px,calc(100vw - 72px));max-height:300px;overflow-y:auto;padding:6px;border:1px solid var(--line-strong);border-radius:11px;background:var(--surface);box-shadow:0 14px 38px rgba(0,0,0,.17)}
+.slash-command-heading{padding:6px 8px 7px;color:var(--text-tertiary);font-size:8px;font-weight:750;letter-spacing:.1em}
+.slash-command-menu>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:9px;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left}
+.slash-command-menu>button:hover,.slash-command-menu>button.selected{background:var(--surface-muted)}
+.slash-command-menu>button>span{display:flex;min-width:0;flex-direction:column;gap:3px}
+.slash-command-menu>button b{color:var(--text);font-size:11px;font-weight:650}
+.slash-command-menu>button small{color:var(--text-secondary);font-size:9px}
+.slash-command-menu>button kbd{flex:none;padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:var(--workspace-bg);color:var(--text-tertiary);font-size:8px}
+.slash-command-empty{margin:0;padding:10px;color:var(--text-secondary);font-size:10px}
+.block-tools select{min-width:0}

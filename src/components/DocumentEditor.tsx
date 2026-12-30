@@ -1,11 +1,14 @@
-import {useEffect,useState} from "react";
-import {Plus,Trash2,GripVertical} from "lucide-react";
+import {useEffect,useState,type FormEvent} from "react";
+import {ArrowDown,ArrowUp,Plus,Trash2,GripVertical} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {CollectionBlock,createCollectionData,type CollectionData} from "@/components/CollectionBlock";
 
-type BlockType="paragraph"|"heading1"|"heading2"|"bullet"|"checklist"|"quote"|"code"|"collection";
+type BlockType="paragraph"|"heading1"|"heading2"|"bullet"|"checklist"|"quote"|"code"|"collection"|"divider";
 type Block={id:string;type:BlockType;text:string;checked?:boolean;collection?:CollectionData};
 type TagSuggestion={blockId:string;start:number;end:number;query:string};
+type SlashSuggestion={blockId:string;query:string};
+type SlashCommand={key:string;label:string;description:string;type:BlockType;collectionType?:"table"|"gallery"|"kanban"};
+type FocusRequest={id:string;caret:number};
 type EditorProps={
  documentId:string;
  workspaceId:string|null;
@@ -13,6 +16,20 @@ type EditorProps={
  knownTags?:string[];
  onTextChange?:(documentId:string,text:string)=>void;
 };
+const slashCommands:SlashCommand[]=[
+ {key:"text",label:"Text",description:"Start a paragraph",type:"paragraph"},
+ {key:"h1",label:"Heading 1",description:"Large section heading",type:"heading1"},
+ {key:"h2",label:"Heading 2",description:"Medium section heading",type:"heading2"},
+ {key:"todo",label:"Checklist",description:"A task with a checkbox",type:"checklist"},
+ {key:"bullet",label:"Bulleted list",description:"A bulleted list item",type:"bullet"},
+ {key:"quote",label:"Quote",description:"A quotation or callout",type:"quote"},
+ {key:"code",label:"Code block",description:"Monospaced code",type:"code"},
+ {key:"divider",label:"Divider",description:"Separate sections",type:"divider"},
+ {key:"table",label:"Table",description:"Structured rows and columns",type:"collection",collectionType:"table"},
+ {key:"gallery",label:"Gallery",description:"Visual collection",type:"collection",collectionType:"gallery"},
+ {key:"kanban",label:"Kanban",description:"Board grouped by status",type:"collection",collectionType:"kanban"}
+];
+const blockTypes:BlockType[]=["paragraph","heading1","heading2","checklist","bullet","quote","code","divider","collection"];
 const makeBlock=(type:BlockType="paragraph"):Block=>({id:crypto.randomUUID(),type,text:type==="collection"?"Collection":"",...(type==="collection"?{collection:createCollectionData()}: {})});
 
 export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],onTextChange}:EditorProps){
@@ -20,16 +37,26 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  const [loaded,setLoaded]=useState(false);
  const [dirty,setDirty]=useState(false);
  const [tagSuggestion,setTagSuggestion]=useState<TagSuggestion|null>(null);
+ const [slashSuggestion,setSlashSuggestion]=useState<SlashSuggestion|null>(null);
+ const [slashIndex,setSlashIndex]=useState(0);
+ const [focusRequest,setFocusRequest]=useState<FocusRequest|null>(null);
 
  const detectTag=(blockId:string,text:string,cursor:number):TagSuggestion|null=>{
   const match=text.slice(0,cursor).match(/(^|[^\w#])#([A-Za-z0-9_/-]*)$/);
   if(!match)return null;
   return {blockId,start:cursor-match[2].length-1,end:cursor,query:match[2].toLowerCase()};
  };
+ const detectSlash=(blockId:string,text:string,cursor:number):SlashSuggestion|null=>{
+  if(cursor!==text.length)return null;
+  const match=text.match(/^\/([a-z]*)$/i);
+  if(!match)return null;
+  return {blockId,query:match[1].toLowerCase()};
+ };
  const suggestOptions=(query:string)=>{
   const matching=knownTags.filter(tag=>tag.startsWith(query));
   return query&&knownTags.includes(query)?[query,...matching.filter(tag=>tag!==query).slice(0,5)]:matching.slice(0,6);
  };
+ const slashOptions=(query:string)=>slashCommands.filter(command=>(command.key+" "+command.label+" "+command.description).toLowerCase().includes(query));
  const save=(next:Block[])=>{
   setBlocks(next);
   setDirty(true);
@@ -45,9 +72,54 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
   setTagSuggestion(null);
  };
  const update=(id:string,patch:Partial<Block>)=>void save(blocks.map(b=>{if(b.id!==id)return b;const next={...b,...patch};if(next.type==="collection"&&!next.collection)next.collection=createCollectionData();return next;}));
- const add=(type:BlockType="paragraph")=>void save([...blocks,makeBlock(type)]);
- const remove=(id:string)=>{const next=blocks.filter(b=>b.id!==id);save(next.length?next:[makeBlock()]);};
- const typeLabel=(t:BlockType)=>({paragraph:"Text",heading1:"Heading 1",heading2:"Heading 2",bullet:"Bulleted list",checklist:"Checklist",quote:"Quote",code:"Code",collection:"Collection"}[t]);
+ const add=(type:BlockType="paragraph")=>{const next=makeBlock(type);save([...blocks,next]);setFocusRequest({id:next.id,caret:0});};
+ const move=(id:string,direction:-1|1)=>{
+  const index=blocks.findIndex(block=>block.id===id),target=index+direction;
+  if(index<0||target<0||target>=blocks.length)return;
+  const next=[...blocks];[next[index],next[target]]=[next[target],next[index]];save(next);
+ };
+ const remove=(id:string)=>{
+  const index=blocks.findIndex(block=>block.id===id);
+  const next=blocks.filter(block=>block.id!==id);
+  if(!next.length){const empty=makeBlock();save([empty]);setFocusRequest({id:empty.id,caret:0});return;}
+  save(next);
+  const target=next[Math.max(0,index-1)];
+  setFocusRequest({id:target.id,caret:target.text.length});
+ };
+ const splitBlock=(id:string,text:string,caret:number)=>{
+  const index=blocks.findIndex(block=>block.id===id),block=blocks[index];
+  if(!block)return;
+  const left=text.slice(0,caret),right=text.slice(caret);
+  const nextType:BlockType=block.type==="heading1"||block.type==="heading2"?"paragraph":block.type;
+  const nextBlock=makeBlock(nextType);
+  nextBlock.text=right;
+  const next=[...blocks];
+  next.splice(index,1,{...block,text:left},nextBlock);
+  save(next);
+  setTagSuggestion(null);
+  setSlashSuggestion(null);
+  setFocusRequest({id:nextBlock.id,caret:0});
+ };
+ const applySlashCommand=(blockId:string,command:SlashCommand)=>{
+  const block=blocks.find(item=>item.id===blockId);
+  if(!block)return;
+  if(command.type==="collection"){
+   update(blockId,{type:"collection",text:"Collection",collection:createCollectionData(command.collectionType)});
+  }else{
+   update(blockId,{type:command.type,text:"",checked:false,collection:undefined});
+  }
+  setSlashSuggestion(null);
+  setTagSuggestion(null);
+  setSlashIndex(0);
+ };
+ const typeLabel=(type:BlockType)=>({paragraph:"Text",heading1:"Heading 1",heading2:"Heading 2",bullet:"Bulleted list",checklist:"Checklist",quote:"Quote",code:"Code",collection:"Collection",divider:"Divider"}[type]);
+
+ useEffect(()=>{
+  if(!focusRequest)return;
+  const field=document.querySelector<HTMLTextAreaElement>(`textarea[data-block-id="${focusRequest.id}"]`);
+  if(field){field.focus();field.setSelectionRange(focusRequest.caret,focusRequest.caret);}
+  setFocusRequest(null);
+ },[blocks,focusRequest]);
 
  useEffect(()=>{
   let active=true;
@@ -83,6 +155,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
   setLoaded(false);
   setDirty(false);
   setTagSuggestion(null);
+  setSlashSuggestion(null);
   void load();
   return()=>{active=false;};
  },[documentId,workspaceId,onTextChange]);
@@ -104,22 +177,66 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
 
  if(!loaded)return <div className="block-loading">Loading document blocks…</div>;
  return <div className="block-editor">
-  {blocks.map((b,i)=><div className="editor-block" key={b.id}>
-   <div className="block-tools"><GripVertical size={13}/><select aria-label="Block type" value={b.type} onChange={e=>update(b.id,{type:e.target.value as BlockType})}>{(["paragraph","heading1","heading2","bullet","checklist","quote","code","collection"] as BlockType[]).map(t=><option key={t} value={t}>{typeLabel(t)}</option>)}</select><button aria-label="Delete block" onClick={()=>remove(b.id)}><Trash2 size={13}/></button></div>
-   {b.type==="collection"?<CollectionBlock value={b.collection??createCollectionData()} onChange={collection=>update(b.id,{collection})}/>:<div className={"block-input-wrap block-"+b.type}>
-    {b.type==="checklist"&&<input type="checkbox" checked={!!b.checked} onChange={e=>update(b.id,{checked:e.target.checked})}/>}
-    <textarea rows={b.type==="heading1"?1:b.type==="heading2"?1:2} value={b.text}
-      onChange={e=>{update(b.id,{text:e.target.value});setTagSuggestion(detectTag(b.id,e.target.value,e.target.selectionStart));}}
-      onClick={e=>setTagSuggestion(detectTag(b.id,e.currentTarget.value,e.currentTarget.selectionStart))}
-      onKeyUp={e=>{if(e.key!=="Enter"&&e.key!=="Tab"&&e.key!=="Escape")setTagSuggestion(detectTag(b.id,e.currentTarget.value,e.currentTarget.selectionStart));}}
-      onKeyDown={e=>{if(e.key==="Escape"){setTagSuggestion(null);return;}if(e.key==="Enter"&&["/collection","/gallery","/kanban"].includes(b.text.trim())){e.preventDefault();const command=b.text.trim();update(b.id,{type:"collection",text:"Collection",collection:createCollectionData(command==="/gallery"?"gallery":command==="/kanban"?"kanban":"table")});setTagSuggestion(null);return;}if((e.key==="Enter"||e.key==="Tab")&&tagSuggestion?.blockId===b.id){const options=suggestOptions(tagSuggestion.query);const chosen=options[0]||tagSuggestion.query;if(chosen){e.preventDefault();insertTag(b.id,chosen);}}}}
-      placeholder={i===0?"Start writing…":"Write a block…"} />
-    {tagSuggestion?.blockId===b.id&&<div className="tag-suggestions">
-      {suggestOptions(tagSuggestion.query).map(tag=><button type="button" key={tag} onMouseDown={event=>event.preventDefault()} onClick={()=>insertTag(b.id,tag)}>#{tag}</button>)}
-      {tagSuggestion.query&&!knownTags.includes(tagSuggestion.query)&&<button type="button" className="tag-suggestion-create" onMouseDown={event=>event.preventDefault()} onClick={()=>insertTag(b.id,tagSuggestion.query)}>Create #{tagSuggestion.query}</button>}
+  {blocks.map((block,index)=>{
+   const options=slashSuggestion?.blockId===block.id?slashOptions(slashSuggestion.query):[];
+   return <div className="editor-block" key={block.id}>
+    <div className="block-tools"><GripVertical size={13}/><select aria-label="Block type" value={block.type} onChange={event=>update(block.id,{type:event.target.value as BlockType})}>{blockTypes.map(type=><option key={type} value={type}>{typeLabel(type)}</option>)}</select>
+     <button type="button" aria-label="Move block up" title="Move up" disabled={index===0} onClick={()=>move(block.id,-1)}><ArrowUp size={13}/></button>
+     <button type="button" aria-label="Move block down" title="Move down" disabled={index===blocks.length-1} onClick={()=>move(block.id,1)}><ArrowDown size={13}/></button>
+     <button type="button" aria-label="Delete block" title="Delete block" onClick={()=>remove(block.id)}><Trash2 size={13}/></button>
+    </div>
+    {block.type==="collection"?<CollectionBlock value={block.collection??createCollectionData()} onChange={collection=>update(block.id,{collection})}/>:block.type==="divider"?<hr className="document-block-divider"/>:<div className={"block-input-wrap block-"+block.type}>
+     {block.type==="checklist"&&<input type="checkbox" checked={!!block.checked} onChange={event=>update(block.id,{checked:event.target.checked})}/>}
+     <textarea data-block-id={block.id} rows={block.type==="heading1"||block.type==="heading2"?1:2} value={block.text}
+      onChange={event=>{
+       update(block.id,{text:event.target.value});
+       const cursor=event.target.selectionStart;
+       setTagSuggestion(detectTag(block.id,event.target.value,cursor));
+       const command=detectSlash(block.id,event.target.value,cursor);
+       setSlashSuggestion(command);
+       setSlashIndex(0);
+      }}
+      onClick={event=>{
+       const text=event.currentTarget.value,cursor=event.currentTarget.selectionStart;
+       setTagSuggestion(detectTag(block.id,text,cursor));
+       setSlashSuggestion(detectSlash(block.id,text,cursor));
+      }}
+      onKeyUp={event=>{
+       if(event.key!=="Enter"&&event.key!=="Tab"&&event.key!=="Escape"&&event.key!=="ArrowDown"&&event.key!=="ArrowUp"){
+        const text=event.currentTarget.value,cursor=event.currentTarget.selectionStart;
+        setTagSuggestion(detectTag(block.id,text,cursor));
+        setSlashSuggestion(detectSlash(block.id,text,cursor));
+       }
+      }}
+      onKeyDown={event=>{
+       if(event.key==="Escape"){setTagSuggestion(null);setSlashSuggestion(null);return;}
+       if(slashSuggestion?.blockId===block.id){
+        const filtered=slashOptions(slashSuggestion.query);
+        if(event.key==="ArrowDown"&&filtered.length){event.preventDefault();setSlashIndex(current=>(current+1)%filtered.length);return;}
+        if(event.key==="ArrowUp"&&filtered.length){event.preventDefault();setSlashIndex(current=>(current-1+filtered.length)%filtered.length);return;}
+        if((event.key==="Enter"||event.key==="Tab")&&filtered.length){event.preventDefault();applySlashCommand(block.id,filtered[Math.min(slashIndex,filtered.length-1)]);return;}
+       }
+       if((event.key==="Enter"||event.key==="Tab")&&tagSuggestion?.blockId===block.id){
+        const choices=suggestOptions(tagSuggestion.query),chosen=choices[0]||tagSuggestion.query;
+        if(chosen){event.preventDefault();insertTag(block.id,chosen);return;}
+       }
+       if(event.key==="Enter"&&!event.shiftKey){
+        event.preventDefault();
+        splitBlock(block.id,event.currentTarget.value,event.currentTarget.selectionStart);
+       }
+      }}
+      placeholder={index===0?"Start writing…":"Write a block…"} />
+     {slashSuggestion?.blockId===block.id&&<div className="slash-command-menu" role="listbox" aria-label="Block commands">
+      <div className="slash-command-heading">INSERT BLOCK</div>
+      {options.length?options.map((command,optionIndex)=><button type="button" role="option" aria-selected={optionIndex===slashIndex} className={optionIndex===slashIndex?"selected":""} key={command.key} onMouseDown={event=>event.preventDefault()} onClick={()=>applySlashCommand(block.id,command)}><span><b>{command.label}</b><small>{command.description}</small></span><kbd>/{command.key}</kbd></button>):<p className="slash-command-empty">No matching blocks</p>}
+     </div>}
+     {tagSuggestion?.blockId===block.id&&<div className="tag-suggestions">
+      {suggestOptions(tagSuggestion.query).map(tag=><button type="button" key={tag} onMouseDown={event=>event.preventDefault()} onClick={()=>insertTag(block.id,tag)}>#{tag}</button>)}
+      {tagSuggestion.query&&!knownTags.includes(tagSuggestion.query)&&<button type="button" className="tag-suggestion-create" onMouseDown={event=>event.preventDefault()} onClick={()=>insertTag(block.id,tagSuggestion.query)}>Create #{tagSuggestion.query}</button>}
+     </div>}
     </div>}
-   </div>}
-  </div>)}
-  <div className="block-add-row"><button onClick={()=>add()}><Plus size={14}/> Add text</button><button onClick={()=>add("heading1")}>Heading</button><button onClick={()=>add("checklist")}>Checklist</button><button onClick={()=>add("bullet")}>Bullet</button><button onClick={()=>add("quote")}>Quote</button><button onClick={()=>add("code")}>Code</button><button onClick={()=>add("collection")}>Collection</button></div>
+   </div>;
+  })}
+  <div className="block-add-row"><button type="button" onClick={()=>add()}><Plus size={14}/> Add text</button><button type="button" onClick={()=>add("heading1")}>Heading</button><button type="button" onClick={()=>add("checklist")}>Checklist</button><button type="button" onClick={()=>add("bullet")}>Bullet</button><button type="button" onClick={()=>add("quote")}>Quote</button><button type="button" onClick={()=>add("code")}>Code</button><button type="button" onClick={()=>add("divider")}>Divider</button><button type="button" onClick={()=>add("collection")}>Collection</button></div>
  </div>;
 }
