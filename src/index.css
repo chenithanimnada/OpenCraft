@@ -991,6 +991,269 @@ button { cursor: pointer; }
 .craft-accent-options { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:4px 0; }
 .craft-accent-swatch { width:25px; height:25px; display:inline-grid; place-items:center; border:2px solid transparent; border-radius:50%; background:var(--swatch); color:#fff; cursor:pointer; }
 .craft-accent-swatch.selected { outline:2px solid var(--swatch); outline-offset:2px; }
+.craft-settings-section-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-bottom:8px;
+}
+.craft-settings-section-header h3 { margin:0; }
+.craft-settings-template-list { display:flex; flex-direction:column; }
+.craft-settings-template-row {
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border-bottom:1px solid var(--line,#dededd);
+}
+.craft-settings-template-row:last-child { border-bottom:0; }
+.craft-settings-template-icon {
+  width:25px;
+  height:25px;
+  display:grid;
+  place-items:center;
+  flex:none;
+  color:var(--text-secondary,#626262);
+  font-size:14px;
+}
+.craft-settings-template-name {
+  min-width:0;
+  flex:1;
+  overflow:hidden;
+  padding:5px 0;
+  border:0;
+  background:transparent;
+  color:var(--text,#262626);
+  text-align:left;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:12px;
+}
+.craft-settings-template-name:hover { color:var(--accent-strong,#4f78a8); }
+.craft-settings-template-use {
+  padding:4px 8px;
+  border:0;
+  border-radius:4px;
+  background:#e7eff8;
+  color:#4f78a8;
+  font-size:11px;
+  cursor:pointer;
+}
+.craft-settings-template-use:hover { background:#d8e6f4; }
+.craft-settings-template-more {
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:var(--text-secondary,#626262);
+  cursor:pointer;
+}
+.craft-settings-template-more:hover { background:var(--surface-muted,#ededec); color:var(--text,#262626); }
+.app-shell.dark-mode .craft-settings-template-use { background:#293746; color:#9fc7f0; }
+.app-shell.dark-mode .craft-settings-template-use:hover { background:#3c5f85; }
+
+.craft-templates-view {
+  width:min(1080px,100%);
+  max-width:1080px;
+  margin:0 auto;
+}
+.craft-templates-header {
+  min-height:39px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  margin:0 0 21px;
+}
+.craft-templates-title { display:flex; align-items:center; gap:10px; }
+.craft-templates-title h1 {
+  margin:0;
+  color:var(--text,#262626);
+  font-size:21px;
+  line-height:1.25;
+  font-weight:650;
+  letter-spacing:-.35px;
+}
+.craft-templates-add,.craft-templates-back {
+  width:28px;
+  height:28px;
+  display:inline-grid;
+  place-items:center;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:var(--text-secondary,#626262);
+  cursor:pointer;
+}
+.craft-templates-add:hover,.craft-templates-back:hover { background:var(--surface-muted,#ededec); color:var(--text,#262626); }
+.craft-templates-gallery-button {
+  min-height:31px;
+  padding:0 10px;
+  border:1px solid var(--line-strong,#d1d1d0);
+  border-radius:5px;
+  background:var(--surface,#f7f7f6);
+  color:var(--text,#262626);
+  font-size:12px;
+  cursor:pointer;
+}
+.craft-templates-gallery-button:hover { background:var(--surface-muted,#ededec); }
+.craft-templates-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:17px;
+}
+.craft-template-card {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--line,#dededd);
+  border-radius:6px;
+  background:var(--surface,#f7f7f6);
+}
+.craft-template-card-open {
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding:9px;
+  border:0;
+  background:transparent;
+  text-align:left;
+  cursor:pointer;
+}
+.craft-template-card-preview {
+  min-height:145px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:15px;
+  background:#e9e9e8;
+}
+.craft-template-preview-title {
+  max-width:85%;
+  margin-bottom:6px;
+  color:#333;
+  font-size:12px;
+  font-weight:650;
+}
+.craft-template-card-preview i {
+  display:block;
+  width:83%;
+  height:4px;
+  border-radius:2px;
+  background:rgba(40,40,40,.16);
+}
+.craft-template-card-preview i:nth-of-type(2) { width:68%; }
+.craft-template-card-preview i:nth-of-type(3) { width:91%; }
+.craft-template-card-preview i:nth-of-type(4) { width:55%; }
+.craft-template-card-title {
+  overflow:hidden;
+  color:var(--text,#262626);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:12px;
+  font-weight:550;
+}
+.craft-template-card-actions {
+  min-height:36px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+  padding:0 9px 8px;
+}
+.craft-template-use {
+  padding:5px 8px;
+  border:0;
+  border-radius:4px;
+  background:#e7eff8;
+  color:#4f78a8;
+  font-size:11px;
+  font-weight:500;
+  cursor:pointer;
+}
+.craft-template-use:hover { background:#d8e6f4; }
+.craft-template-more {
+  width:27px;
+  height:27px;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:var(--text-secondary,#626262);
+  cursor:pointer;
+}
+.craft-template-more:hover { background:var(--surface-muted,#ededec); color:var(--text,#262626); }
+.craft-templates-empty {
+  min-height:220px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:9px;
+  color:var(--text-tertiary,#858585);
+  font-size:12px;
+}
+.craft-templates-empty>button {
+  padding:5px 8px;
+  border:0;
+  border-radius:4px;
+  background:#e7eff8;
+  color:#4f78a8;
+  font-size:11px;
+  cursor:pointer;
+}
+.craft-templates-gallery {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;
+}
+.craft-template-gallery-item {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  padding:9px;
+  border:1px solid var(--line,#dededd);
+  border-radius:6px;
+  background:var(--surface,#f7f7f6);
+  color:var(--text,#262626);
+  text-align:left;
+  cursor:pointer;
+}
+.craft-template-gallery-item:hover { border-color:var(--line-strong,#d1d1d0); background:var(--surface-muted,#ededec); }
+.craft-template-gallery-preview {
+  min-height:115px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:13px;
+  background:#e9e9e8;
+}
+.craft-template-gallery-preview i { width:82%; height:4px; border-radius:2px; background:rgba(40,40,40,.16); }
+.craft-template-gallery-preview i:nth-child(2) { width:65%; }
+.craft-template-gallery-preview i:nth-child(3) { width:89%; }
+.craft-template-gallery-preview i:nth-child(4) { width:51%; }
+.craft-template-gallery-name { color:var(--text,#262626); font-size:12px; font-weight:550; }
+.craft-template-gallery-description { min-height:30px; color:var(--text-secondary,#626262); font-size:11px; line-height:1.45; }
+.app-shell.dark-mode .craft-templates-gallery-button { border-color:var(--line-strong); background:var(--surface); color:var(--text); }
+.app-shell.dark-mode .craft-template-card-preview,.app-shell.dark-mode .craft-template-gallery-preview { background:#303030; }
+.app-shell.dark-mode .craft-template-preview-title { color:#eee; }
+.app-shell.dark-mode .craft-template-card-preview i,.app-shell.dark-mode .craft-template-gallery-preview i { background:rgba(255,255,255,.18); }
+.app-shell.dark-mode .craft-template-use,.app-shell.dark-mode .craft-templates-empty>button { background:#293746; color:#9fc7f0; }
+.app-shell.dark-mode .craft-template-use:hover,.app-shell.dark-mode .craft-templates-empty>button:hover { background:#3c5f85; }
+@media (max-width:760px) {
+  .craft-templates-grid,.craft-templates-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .craft-template-card-preview { min-height:124px; }
+}
+@media (max-width:460px) {
+  .craft-templates-grid,.craft-templates-gallery { grid-template-columns:minmax(0,1fr); }
+  .craft-template-card-preview { min-height:145px; }
+}
 .craft-settings-empty { padding:12px 0 18px; color:var(--text-secondary,#626262); font-size:12px; line-height:1.5; }
 .craft-space-list-row { min-height:58px; display:flex; align-items:center; gap:11px; padding:9px 0; border-bottom:1px solid var(--line,#dededd); }
 .craft-settings-space-name { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
