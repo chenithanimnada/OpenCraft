@@ -2720,3 +2720,10 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
 .dark-mode .home-action-icon.amber{background:#4a3d29;color:#f0d59b}
 @media(max-width:850px){.home-view{width:calc(100% - 36px)}.home-content-grid{grid-template-columns:1fr;gap:26px}}
 @media(max-width:560px){.home-view{width:calc(100% - 28px);margin-top:25px}.home-heading{align-items:flex-start;flex-direction:column}.home-today-card{align-items:flex-start;flex-wrap:wrap}.home-today-copy{flex-basis:calc(100% - 58px)}.home-today-card>button{margin-left:56px}.home-quick-actions{grid-template-columns:1fr}.home-content-grid{gap:22px}}
+
+
+/* Search is a button that opens Quick Open, not an editable inline filter. */
+button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:pointer}
+.top-search>span{flex:1;min-width:0;overflow:hidden;color:var(--text-secondary,#555);text-overflow:ellipsis;white-space:nowrap}
+.top-search:focus-visible{outline:2px solid var(--oc-primary);outline-offset:2px}
+@media(max-width:760px){.top-search>span{display:none}}
