@@ -1,94 +1,237 @@
-import {Bell, Folder, Palette, Plug, UserRound, ArrowRight, Check, ShieldCheck} from "lucide-react";
+import {Bell, Check, ChevronRight, FileText, Folder, Globe, Info, Moon, Monitor, Palette, Plug, Settings2, Shield, Sparkles, Sun, Users, UserRound} from "lucide-react";
 
-export type SettingsTab = "General" | "Appearance" | "Notifications" | "Account" | "Integrations";
+export type SettingsTab =
+  | "Appearance & Sound"
+  | "Notifications"
+  | "Assistant"
+  | "Integrations"
+  | "Advanced"
+  | "My Spaces"
+  | "About"
+  | "Account Settings"
+  | "Templates"
+  | "Published Content"
+  | "Space Settings";
+
 export type ThemeMode = "system" | "light" | "dark";
+
+type Accent = {name:string; value:string};
 
 type Props = {
   tab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
   themeMode: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
+  accentColor: string;
+  onAccentChange: (value: string) => void;
   inAppEnabled: boolean;
   browserEnabled: boolean;
   emailEnabled: boolean;
   onInAppChange: (enabled: boolean) => void;
   onBrowserChange: (enabled: boolean) => void;
   onEmailChange: (enabled: boolean) => void;
-  foldersExpanded: boolean;
-  onFoldersExpandedChange: (expanded: boolean) => void;
   authUser: any;
   onOpenProfile: () => void;
+  onOpenConnections: () => void;
+  onOpenTemplates: () => void;
+  onOpenTags: () => void;
+  onOpenInvite: () => void;
 };
 
-function Switch({checked, onChange, label}: {checked:boolean;onChange:(value:boolean)=>void;label:string}) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={"settings-switch"+(checked?" is-on":"")} onClick={() => onChange(!checked)}><span/></button>;
-}
-
-const tabs: {name:SettingsTab;icon:any}[] = [
-  {name:"General",icon:Folder},
-  {name:"Appearance",icon:Palette},
-  {name:"Notifications",icon:Bell},
-  {name:"Account",icon:UserRound},
-  {name:"Integrations",icon:Plug}
+const accents: Accent[] = [
+  {name:"Blue",value:"#668fbd"},
+  {name:"Purple",value:"#9275bd"},
+  {name:"Pink",value:"#ce7fa1"},
+  {name:"Red",value:"#c86e70"},
+  {name:"Orange",value:"#ce895d"},
+  {name:"Yellow",value:"#b69a52"},
+  {name:"Green",value:"#729b79"},
+  {name:"Teal",value:"#64a09e"},
+  {name:"Indigo",value:"#7483bd"},
+  {name:"Gray",value:"#858b94"}
 ];
 
-export function SettingsView(props: Props) {
-  const {tab,onTabChange,themeMode,onThemeChange,inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,foldersExpanded,onFoldersExpandedChange,authUser,onOpenProfile} = props;
-  const provider = authUser?.app_metadata?.provider || "Google";
-  return (
-    <section className="settings-view">
-      <div className="page-heading settings-page-heading"><div><h1>Settings</h1><p>Workspace preferences and account controls.</p></div></div>
-      <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Settings sections">
-          {tabs.map(({name,icon:Icon}) => <button type="button" key={name} className={tab===name?"active":""} onClick={() => onTabChange(name)}><Icon size={17}/>{name}</button>)}
-        </nav>
-        <div className="settings-content">
-          {tab==="General" && <>
-            <div className="settings-section-heading"><h2>Workspace</h2><p>Make the sidebar feel the way you like.</p></div>
-            <div className="settings-panel">
-              <div className="settings-preference"><div className="settings-preference-icon folders-preference"><Folder size={18}/></div><div className="settings-preference-copy"><b>Show folders</b><span>Keep your folder list visible in the sidebar.</span></div><Switch checked={foldersExpanded} onChange={onFoldersExpandedChange} label="Show folders in sidebar"/></div>
-            </div>
-          </>}
-          {tab==="Appearance" && <>
-            <div className="settings-section-heading"><h2>Appearance</h2><p>Choose a look for your workspace.</p></div>
-            <div className="appearance-options">
-              {(["system","light","dark"] as ThemeMode[]).map(mode => <button type="button" key={mode} className={"appearance-card"+(themeMode===mode?" selected":"")} onClick={() => onThemeChange(mode)}>
-                <div className={"appearance-preview "+mode+"-preview"}/><b>{mode==="system"?"System":mode==="light"?"Light":"Dark"}</b><small>{mode==="system"?"Follow your device":mode==="light"?"Bright workspace":"Low-light workspace"}</small>
-                {themeMode===mode&&<span className="appearance-selected"><Check size={12}/> Selected</span>}
+function Switch({checked,onChange,label}:{checked:boolean;onChange:(value:boolean)=>void;label:string}) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={"settings-switch"+(checked?" is-on":"")} onClick={()=>onChange(!checked)}><span/></button>;
+}
+
+function SettingRow({title,description,action}:{title:string;description?:string;action:React.ReactNode}) {
+  return <div className="craft-setting-row">
+    <div className="craft-setting-copy"><b>{title}</b>{description&&<span>{description}</span>}</div>
+    <div className="craft-setting-action">{action}</div>
+  </div>;
+}
+
+function NavItem({name,selected,icon:Icon,onClick}:{name:SettingsTab;selected:boolean;icon:typeof Folder;onClick:()=>void}) {
+  return <button type="button" className={"craft-settings-nav-item"+(selected?" selected":"")} onClick={onClick}>
+    <Icon size={15}/><span>{name}</span>
+  </button>;
+}
+
+function EmptyPage({message}:{message:string}) {
+  return <div className="craft-settings-empty">{message}</div>;
+}
+
+export function SettingsView(props:Props) {
+  const {
+    tab,onTabChange,themeMode,onThemeChange,accentColor,onAccentChange,
+    inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,
+    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite
+  }=props;
+  const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
+  const provider=authUser?.app_metadata?.provider||"Google";
+
+  const spaceItems:[SettingsTab,typeof Folder][]=[
+    ["Templates",FileText],
+    ["Published Content",Globe],
+    ["Space Settings",Settings2]
+  ];
+  const preferenceItems:[SettingsTab,typeof Folder][]=[
+    ["Appearance & Sound",Palette],
+    ["Notifications",Bell],
+    ["Assistant",Sparkles],
+    ["Integrations",Plug],
+    ["Advanced",Settings2]
+  ];
+  const accountItems:[SettingsTab,typeof Folder][]=[
+    ["My Spaces",Users],
+    ["Account Settings",UserRound],
+    ["About",Info]
+  ];
+
+  return <section className="craft-settings-view">
+    <header className="craft-settings-header"><h1>Settings</h1></header>
+    <div className="craft-settings-layout">
+      <nav className="craft-settings-nav" aria-label="Settings">
+        <div className="craft-settings-space">
+          <span className="craft-settings-space-icon">C</span>
+          <span><b>My Space</b><small>Personal space</small></span>
+        </div>
+        <div className="craft-settings-nav-group">
+          <span className="craft-settings-nav-label">MY SPACE</span>
+          {spaceItems.map(([name,icon])=><NavItem key={name} name={name} icon={icon} selected={tab===name} onClick={()=>onTabChange(name)}/>)}
+        </div>
+        <div className="craft-settings-nav-group">
+          <span className="craft-settings-nav-label">SETTINGS</span>
+          {preferenceItems.map(([name,icon])=><NavItem key={name} name={name} icon={icon} selected={tab===name} onClick={()=>onTabChange(name)}/>)}
+        </div>
+        <div className="craft-settings-nav-group">
+          <span className="craft-settings-nav-label">ACCOUNT</span>
+          {accountItems.map(([name,icon])=><NavItem key={name} name={name} icon={icon} selected={tab===name} onClick={()=>onTabChange(name)}/>)}
+        </div>
+      </nav>
+
+      <main className="craft-settings-content">
+        {tab==="Appearance & Sound"&&<>
+          <h2>Appearance &amp; Sound</h2>
+          <section className="craft-settings-section">
+            <h3>Appearance</h3>
+            <div className="craft-theme-options">
+              {(["system","light","dark"] as ThemeMode[]).map(mode=><button type="button" key={mode} className={"craft-theme-option"+(themeMode===mode?" selected":"")} onClick={()=>onThemeChange(mode)}>
+                <span className={"craft-theme-preview "+mode}>
+                  <i/><i/><i/>
+                </span>
+                <span className="craft-theme-option-name">{mode==="system"?"System":mode==="light"?"Light":"Dark"}</span>
+                {themeMode===mode&&<Check size={14} className="craft-theme-check"/>}
               </button>)}
             </div>
-          </>}
-          {tab==="Notifications" && <>
-            <div className="settings-section-heading"><h2>Notifications</h2><p>Choose what OpenCraft can notify you about.</p></div>
-            <div className="settings-panel">
-              <div className="settings-preference"><div className="settings-preference-icon notification-preference"><Bell size={18}/></div><div className="settings-preference-copy"><b>In-app notifications</b><span>Activity in your notification centre.</span></div><Switch checked={inAppEnabled} onChange={onInAppChange} label="In-app notifications"/></div>
-              <div className="settings-panel-divider"/>
-              <div className="settings-preference"><div className="settings-preference-icon notification-preference"><Bell size={18}/></div><div className="settings-preference-copy"><b>Browser notifications</b><span>Desktop alerts when this tab is open.</span></div><Switch checked={browserEnabled} onChange={onBrowserChange} label="Browser notifications"/></div>
-              <div className="settings-panel-divider"/>
-              <div className="settings-preference"><div className="settings-preference-icon notification-preference"><Bell size={18}/></div><div className="settings-preference-copy"><b>Email notifications</b><span>Sharing updates and task reminders.</span></div><Switch checked={emailEnabled} onChange={onEmailChange} label="Email notifications"/></div>
+          </section>
+          <section className="craft-settings-section">
+            <h3>Accent Color</h3>
+            <div className="craft-accent-options" role="radiogroup" aria-label="Accent color">
+              {accents.map(accent=><button type="button" key={accent.name} role="radio" aria-checked={accentColor===accent.value} aria-label={accent.name} title={accent.name} className={"craft-accent-swatch"+(accentColor===accent.value?" selected":"")} style={{"--swatch":accent.value} as React.CSSProperties} onClick={()=>onAccentChange(accent.value)}>
+                {accentColor===accent.value&&<Check size={14}/>}
+              </button>)}
             </div>
-          </>}
-          {tab==="Account" && <>
-            <div className="settings-section-heading"><h2>Account</h2><p>Your sign-in and profile details.</p></div>
-            <div className="settings-panel account-summary">
-              <div className="account-summary-icon"><UserRound size={21}/></div>
-              <div className="account-summary-copy"><b>{authUser?.user_metadata?.full_name || authUser?.user_metadata?.name || authUser?.email?.split("@")[0] || "OpenCraft account"}</b><span>{authUser?.email || "Signed in account"}</span></div>
-              <button type="button" className="settings-inline-action" onClick={onOpenProfile}>Edit profile <ArrowRight size={15}/></button>
+          </section>
+        </>}
+
+        {tab==="Notifications"&&<>
+          <h2>Notifications</h2>
+          <section className="craft-settings-section">
+            <h3>Notifications</h3>
+            <SettingRow title="In-app notifications" description="Show activity in the notification panel." action={<Switch checked={inAppEnabled} onChange={onInAppChange} label="In-app notifications"/>}/>
+            <SettingRow title="Push notifications" description="Allow this browser to send desktop notifications." action={<Switch checked={browserEnabled} onChange={onBrowserChange} label="Push notifications"/>}/>
+            <SettingRow title="Email notifications" description="Receive workspace activity by email." action={<Switch checked={emailEnabled} onChange={onEmailChange} label="Email notifications"/>}/>
+          </section>
+        </>}
+
+        {tab==="Account Settings"&&<>
+          <h2>Account Settings</h2>
+          <section className="craft-settings-section">
+            <h3>Account</h3>
+            <SettingRow title="Name" description={displayName} action={<button type="button" className="craft-settings-link" onClick={onOpenProfile}>Edit <ChevronRight size={14}/></button>}/>
+            <SettingRow title="Email" description={authUser?.email||"No email address available"} action={<span className="craft-settings-secondary">{provider==="google"?"Google":provider}</span>}/>
+            <SettingRow title="Profile" description="Manage your account name and sign-in details." action={<button type="button" className="craft-settings-link" onClick={onOpenProfile}>Open <ChevronRight size={14}/></button>}/>
+          </section>
+        </>}
+
+        {tab==="My Spaces"&&<>
+          <h2>My Spaces</h2>
+          <section className="craft-settings-section">
+            <h3>Personal Spaces</h3>
+            <div className="craft-space-list-row">
+              <span className="craft-settings-space-icon">C</span>
+              <span className="craft-settings-space-name"><b>My Space</b><small>Current space</small></span>
+              <span className="craft-settings-current">Current</span>
             </div>
-            <div className="settings-detail-row"><span>Sign-in provider</span><b>{provider==="google"?"Google":provider}</b></div>
-            <div className="settings-detail-row"><span>Workspace access</span><b>Personal workspace</b></div>
-          </>}
-          {tab==="Integrations" && <>
-            <div className="settings-section-heading"><h2>Integrations</h2><p>Services connected to this workspace.</p></div>
-            <div className="settings-panel integration-summary">
-              <div className="integration-provider-icon">G</div>
-              <div className="settings-preference-copy"><b>Google sign-in</b><span>{authUser?.email || "Used to sign in to OpenCraft"}</span></div>
-              <span className="integration-connected"><ShieldCheck size={14}/> Connected</span>
-            </div>
-            <p className="settings-footnote">Google is currently used for sign-in. Document integrations can be added here later.</p>
-          </>}
-        </div>
-      </div>
-    </section>
-  );
+          </section>
+        </>}
+
+        {tab==="Space Settings"&&<>
+          <h2>Space Settings</h2>
+          <section className="craft-settings-section">
+            <h3>My Space</h3>
+            <SettingRow title="Space name" description="My Space" action={<span className="craft-settings-secondary">Personal</span>}/>
+            <SettingRow title="Members &amp; Invites" description="Invite people to collaborate in this space." action={<button type="button" className="craft-settings-link" onClick={onOpenInvite}>Manage <ChevronRight size={14}/></button>}/>
+            <SettingRow title="Tags" description="Organize documents with tags." action={<button type="button" className="craft-settings-link" onClick={onOpenTags}>Open <ChevronRight size={14}/></button>}/>
+            <SettingRow title="Templates" description="View templates created in this space." action={<button type="button" className="craft-settings-link" onClick={onOpenTemplates}>Open <ChevronRight size={14}/></button>}/>
+          </section>
+        </>}
+
+        {tab==="Templates"&&<>
+          <h2>Templates</h2>
+          <section className="craft-settings-section"><h3>Space Templates</h3><EmptyPage message="No templates in this space."/></section>
+        </>}
+
+        {tab==="Published Content"&&<>
+          <h2>Published Content</h2>
+          <section className="craft-settings-section"><h3>Published Pages</h3><EmptyPage message="No published content."/></section>
+        </>}
+
+        {tab==="Integrations"&&<>
+          <h2>Integrations</h2>
+          <section className="craft-settings-section">
+            <h3>Connected Services</h3>
+            <EmptyPage message="No external services connected."/>
+            <button type="button" className="craft-settings-link craft-settings-open-link" onClick={onOpenConnections}>Open Connections <ChevronRight size={14}/></button>
+          </section>
+        </>}
+
+        {tab==="Assistant"&&<>
+          <h2>Assistant</h2>
+          <section className="craft-settings-section">
+            <h3>Preferences</h3>
+            <EmptyPage message="Assistant preferences are not connected in OpenCraft yet."/>
+          </section>
+        </>}
+
+        {tab==="Advanced"&&<>
+          <h2>Advanced</h2>
+          <section className="craft-settings-section">
+            <h3>Advanced Settings</h3>
+            <EmptyPage message="No additional advanced settings are available in OpenCraft yet."/>
+          </section>
+        </>}
+
+        {tab==="About"&&<>
+          <h2>About</h2>
+          <section className="craft-settings-section">
+            <h3>OpenCraft</h3>
+            <SettingRow title="Version" description="0.2.0" action={<span className="craft-settings-secondary">Early access</span>}/>
+          </section>
+        </>}
+      </main>
+    </div>
+  </section>;
 }
