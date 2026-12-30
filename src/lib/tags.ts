@@ -4,16 +4,16 @@ export type TagIgnoreSettings = {
   ignoreList: string[];
 };
 
-const TAG_PATTERN = /(^|[^\\w#])#([A-Za-z0-9_][A-Za-z0-9_/-]*)/g;
+const TAG_PATTERN = /(^|[^\w#])#([A-Za-z0-9_][A-Za-z0-9_/-]*)/g;
 
 export function extractTags(text: string, settings: TagIgnoreSettings): string[] {
   const found = new Set<string>();
   const ignored = settings.ignoreList.map((value) => value.trim().toLowerCase()).filter(Boolean);
   for (const match of text.matchAll(TAG_PATTERN)) {
-    const tag = match[2].replace(/^\\/+|\\/+$/g, "").toLowerCase();
+    const tag = match[2].replace(/^\/+|\/+$/g, "").toLowerCase();
     if (!tag || tag.split("/").some((part) => !part)) continue;
     if (settings.ignoreHex && /^(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(tag)) continue;
-    if (settings.ignoreNumbers && /^\\d+$/.test(tag)) continue;
+    if (settings.ignoreNumbers && /^\d+$/.test(tag)) continue;
     if (ignored.some((rule) => rule.endsWith("*") ? tag.startsWith(rule.slice(0, -1)) : tag === rule)) continue;
     found.add(tag);
   }
