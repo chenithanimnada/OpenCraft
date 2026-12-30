@@ -90,7 +90,13 @@ export default function App(){
  onInAppChange={enabled=>{setInAppEnabled(enabled);localStorage.setItem("oc-pref-inapp",JSON.stringify(enabled));if(supabase&&authUser)supabase.from("notification_preferences").upsert({user_id:authUser.id,in_app_enabled:enabled}).then(({error})=>{if(error)console.error("Notification preference update failed",error);});}}
  onBrowserChange={async enabled=>{if(enabled&&"Notification" in window){const permission=await Notification.requestPermission();const granted=permission==="granted";setBrowserEnabled(granted);localStorage.setItem("oc-pref-browser",JSON.stringify(granted));if(supabase&&authUser)supabase.from("notification_preferences").upsert({user_id:authUser.id,browser_enabled:granted});}else{setBrowserEnabled(false);localStorage.setItem("oc-pref-browser","false");if(supabase&&authUser)supabase.from("notification_preferences").upsert({user_id:authUser.id,browser_enabled:false});}}}
  onEmailChange={enabled=>{setEmailEnabled(enabled);localStorage.setItem("oc-pref-email",JSON.stringify(enabled));if(supabase&&authUser)supabase.from("notification_preferences").upsert({user_id:authUser.id,email_enabled:enabled}).then(({error})=>{if(error)console.error("Notification preference update failed",error);});}}
- authUser={authUser}\n templateDocs={templateDocs.map(d=>({id:d.id,title:d.title,emoji:d.emoji}))}\n onCreateTemplate={openNewTemplate}\n onOpenTemplate={id=>{setActive(id);setPage("Templates");}}\n onUseTemplate={id=>void cloneTemplate(id)}\n onDuplicateTemplate={id=>void cloneTemplate(id,true)}\n onDeleteTemplate={id=>void deleteTemplate(id)}
+ authUser={authUser}
+ templateDocs={templateDocs.map(d=>({id:d.id,title:d.title,emoji:d.emoji}))}
+ onCreateTemplate={openNewTemplate}
+ onOpenTemplate={id=>{setActive(id);setPage("Templates");}}
+ onUseTemplate={id=>void cloneTemplate(id)}
+ onDuplicateTemplate={id=>void cloneTemplate(id,true)}
+ onDeleteTemplate={id=>void deleteTemplate(id)}
  onOpenProfile={()=>setPage("Profile")}
  onOpenConnections={()=>setPage("Connections")}
  onOpenTemplates={()=>setSettingsTab("Templates")}
