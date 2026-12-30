@@ -120,7 +120,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
     cursor.setDate(cursor.getDate() + 1);
   };
 
-  const ongoingTasks = tasks.filter(task => !task.dueDate && task.date !== "Today" && task.date !== "Tomorrow");
+  const ongoingTasks = tasks.filter(task => !task.dueDate && !task.deadlineDate && task.date !== "Today" && task.date !== "Tomorrow");
 
   return (
     <section className="calendar-view">
