@@ -158,6 +158,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           const tomorrowKey = dateKey(tomorrow);
           const dayTasks = tasks.filter(task =>
             task.dueDate === key ||
+            task.deadlineDate === key ||
             (key === todayKey && !task.done && !!task.dueDate && task.dueDate < todayKey) ||
             (!task.dueDate && ((key === todayKey && task.date === "Today") || (key === tomorrowKey && task.date === "Tomorrow")))
           );
