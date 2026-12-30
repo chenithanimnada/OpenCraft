@@ -9,7 +9,7 @@ export type CalendarTask = {
   dueDate?: string;
 };
 
-type Day = { date: Date; key: string; index: number };
+type Day = { date: Date; key: string };
 
 type Props = {
   tasks: CalendarTask[];
@@ -34,8 +34,11 @@ function DayAgenda({day, tasks, onToggleTask, onAddTask, onCreateDailyNote}: {
 }) {
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState("");
-  const isToday = day.index === 0;
-  const isTomorrow = day.index === 1;
+  const today = new Date();
+  const tomorrow = new Date();
+  tomorrow.setDate(today.getDate() + 1);
+  const isToday = day.key === dateKey(today);
+  const isTomorrow = day.key === dateKey(tomorrow);
   const weekday = new Intl.DateTimeFormat("en", {weekday:"short"}).format(day.date);
   const month = new Intl.DateTimeFormat("en", {month:"short"}).format(day.date);
 
@@ -100,7 +103,7 @@ export function CalendarView({tasks, onToggleTask, onAddTask, onCreateDailyNote}
   const days: Day[] = Array.from({length: 7}, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
-    return {date, key:dateKey(date), index};
+    return {date, key:dateKey(date)};
   });
   const rangeLabel = days[0].date.getMonth() === days[6].date.getMonth()
     ? `${new Intl.DateTimeFormat("en", {month:"long"}).format(days[0].date)} ${days[0].date.getDate()}–${days[6].date.getDate()}, ${days[6].date.getFullYear()}`
@@ -119,9 +122,13 @@ export function CalendarView({tasks, onToggleTask, onAddTask, onCreateDailyNote}
       <div className="calendar-range-label"><CalendarDays size={16}/>{rangeLabel}</div>
       <div className="calendar-agenda">
         {days.map(day => {
+          const actualToday = dateKey(new Date());
+          const tomorrowDate = new Date();
+          tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+          const actualTomorrow = dateKey(tomorrowDate);
           const dayTasks = tasks.filter(task =>
             task.dueDate === day.key ||
-            (!task.dueDate && rangeOffset === 0 && ((day.index === 0 && task.date === "Today") || (day.index === 1 && task.date === "Tomorrow")))
+            (!task.dueDate && ((day.key === actualToday && task.date === "Today") || (day.key === actualTomorrow && task.date === "Tomorrow")))
           );
           return <DayAgenda key={day.key} day={day} tasks={dayTasks} onToggleTask={onToggleTask} onAddTask={onAddTask} onCreateDailyNote={onCreateDailyNote}/>;
         })}
