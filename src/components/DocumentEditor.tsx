@@ -32,7 +32,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  const save=(next:Block[])=>{
   setBlocks(next);
   setDirty(true);
-  onTextChange?.(documentId,next.map(block=>block.text).join("\\n"));
+  onTextChange?.(documentId,next.map(block=>block.text).join("\n"));
  };
  const insertTag=(blockId:string,tag:string)=>{
   if(!tagSuggestion||tagSuggestion.blockId!==blockId)return;
@@ -64,13 +64,13 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
    if(data?.length){
     const loadedBlocks=data.map((b:any)=>({id:b.id,type:b.type as BlockType,text:String(b.content?.text??""),checked:!!b.content?.checked}));
     setBlocks(loadedBlocks);
-    onTextChange?.(documentId,loadedBlocks.map((block:Block)=>block.text).join("\\n"));
+    onTextChange?.(documentId,loadedBlocks.map((block:Block)=>block.text).join("\n"));
     setDirty(false);
    }else{
-    const seed=initialText.split("\\n").filter(Boolean).map((text,i)=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text,position:i}));
+    const seed=initialText.split("\n").filter(Boolean).map((text,i)=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text,position:i}));
     const initial=seed.length?seed:[makeBlock()];
     setBlocks(initial);
-    onTextChange?.(documentId,initial.map(block=>block.text).join("\\n"));
+    onTextChange?.(documentId,initial.map(block=>block.text).join("\n"));
     setDirty(false);
     await supabase.from("document_blocks").insert(initial.map((b,i)=>({id:b.id,document_id:documentId,type:b.type,content:{text:b.text},position:i})));
    }
