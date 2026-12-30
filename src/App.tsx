@@ -59,7 +59,7 @@ export default function App(){
  const displayName=profileName.trim()||authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"My profile";
  const profileInitials=displayName.split(/\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase().slice(0,2)||"OC";
  const templateDocs=docs.filter(d=>d.isTemplate);
- const filtered=docs.filter(d=>!d.isTemplate&&(d.title+" "+d.excerpt).toLowerCase().includes(query.toLowerCase())&&(page!=="Starred"||d.favorite)&&(page!=="Unsorted"||!d.folder||d.folder==="Unsorted")&&(!selectedFolder||d.folder===selectedFolder));
+ const filtered=docs.filter(d=>!d.isTemplate&&(d.title+" "+d.excerpt).toLowerCase().includes(query.toLowerCase())&&(page!=="Starred"||d.favorite)&&(page!=="Unsorted"||!d.folder||d.folder==="Unsorted")&&(page==="Starred"||!selectedFolder||d.folder===selectedFolder));
  const tagSettings={ignoreHex:ignoreHexTags,ignoreNumbers:ignoreNumberTags,ignoreList};
  const allTagNames=useMemo(()=>{if(!tagsEnabled)return [];const found=new Set<string>();for(const doc of docs){if(doc.isTemplate)continue;const text=[doc.title,doc.tagText??content[doc.id]??doc.excerpt].join("\n");for(const tag of extractTags(text,tagSettings)){found.add(tag);const parent=tag.split("/",1)[0];if(tag.includes("/"))found.add(parent);}}return [...found].sort((x,y)=>x.localeCompare(y));},[docs,content,tagsEnabled,ignoreHexTags,ignoreNumberTags,ignoreList]);
  const taggedDocuments=useMemo(()=>{
