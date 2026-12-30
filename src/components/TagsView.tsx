@@ -15,6 +15,7 @@ export type TaggedDocument = {
   emoji:string;
   excerpt:string;
   tags:string[];
+  kind?:"document"|"task";
 };
 
 type Props = {
@@ -24,13 +25,14 @@ type Props = {
   selectedTag:string|null;
   onSelectTag:(tag:string|null)=>void;
   onOpenDocument:(id:string)=>void;
+  onOpenTask:(id:string)=>void;
   onTogglePinnedTag:(tag:string)=>void;
   onRenameTag:(source:string,replacement:string)=>void;
   onDeleteTag:(tag:string)=>void;
 };
 
 export function TagsView({
-  tags,documents,pinnedTags,selectedTag,onSelectTag,onOpenDocument,onTogglePinnedTag,onRenameTag,onDeleteTag
+  tags,documents,pinnedTags,selectedTag,onSelectTag,onOpenDocument,onOpenTask,onTogglePinnedTag,onRenameTag,onDeleteTag
 }:Props) {
   const [renameTarget,setRenameTarget]=useState<string|null>(null);
   const [renameValue,setRenameValue]=useState("");
@@ -85,7 +87,7 @@ export function TagsView({
       {!selectedTag&&<small>Type # in a document to create a tag.</small>}
     </div>:<div className="tags-document-grid">
       {visibleDocuments.map(doc=><article className="tags-document-card" key={doc.id}>
-        <button type="button" className="tags-document-open" onClick={()=>onOpenDocument(doc.id)}>
+        <button type="button" className="tags-document-open" onClick={()=>doc.kind==="task"?onOpenTask(doc.id):onOpenDocument(doc.id)}>
           <div className="tags-document-preview">
             <div className="tags-document-preview-top"><span>{doc.emoji}</span><small>{doc.folder||"Unsorted"}</small></div>
             <b>{doc.title}</b>
