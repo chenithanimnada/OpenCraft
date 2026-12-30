@@ -43,6 +43,7 @@ type Props = {
   onOpenTemplate: (id:string) => void;
   onUseTemplate: (id:string) => void;
   onDuplicateTemplate: (id:string) => void;
+  onMoveTemplate: (id:string) => void;
   onDeleteTemplate: (id:string) => void;
 };
 
@@ -85,7 +86,7 @@ export function SettingsView(props:Props) {
     tab,onTabChange,themeMode,onThemeChange,accentColor,onAccentChange,
     inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,
     authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite,
-    templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onDeleteTemplate
+    templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate
   }=props;
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
@@ -219,6 +220,7 @@ export function SettingsView(props:Props) {
                       <DropdownMenuItem onSelect={()=>onOpenTemplate(template.id)}>Edit</DropdownMenuItem>
                       <DropdownMenuItem onSelect={()=>onUseTemplate(template.id)}>Use Template</DropdownMenuItem>
                       <DropdownMenuItem onSelect={()=>onDuplicateTemplate(template.id)}><Copy size={14}/> Duplicate</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={()=>onMoveTemplate(template.id)}>Move out of My Templates</DropdownMenuItem>
                       <DropdownMenuSeparator/>
                       <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={()=>onDeleteTemplate(template.id)}><Trash2 size={14}/> Delete</DropdownMenuItem>
                     </DropdownMenuContent>
