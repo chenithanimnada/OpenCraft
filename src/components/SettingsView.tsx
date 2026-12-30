@@ -1,5 +1,6 @@
+import {useState} from "react";
 import type {CSSProperties, ReactNode} from "react";
-import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
+import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Tag as TagIcon, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 
 export type SettingsTab =
@@ -12,6 +13,7 @@ export type SettingsTab =
   | "About"
   | "Account Settings"
   | "Templates"
+  | "Tags"
   | "Published Content"
   | "Space Settings";
 
@@ -36,7 +38,6 @@ type Props = {
   onOpenProfile: () => void;
   onOpenConnections: () => void;
   onOpenTemplates: () => void;
-  onOpenTags: () => void;
   onOpenInvite: () => void;
   templateDocs: {id:string;title:string;emoji:string}[];
   onCreateTemplate: () => void;
@@ -45,6 +46,15 @@ type Props = {
   onDuplicateTemplate: (id:string) => void;
   onMoveTemplate: (id:string) => void;
   onDeleteTemplate: (id:string) => void;
+  tagsEnabled: boolean;
+  onTagsEnabledChange: (enabled:boolean) => void;
+  ignoreHexTags: boolean;
+  onIgnoreHexTagsChange: (enabled:boolean) => void;
+  ignoreNumberTags: boolean;
+  onIgnoreNumberTagsChange: (enabled:boolean) => void;
+  ignoreList: string[];
+  onAddIgnoreRule: (rule:string) => void;
+  onRemoveIgnoreRule: (rule:string) => void;
 };
 
 const accents: Accent[] = [
@@ -85,15 +95,19 @@ export function SettingsView(props:Props) {
   const {
     tab,onTabChange,themeMode,onThemeChange,accentColor,onAccentChange,
     inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,
-    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite,
-    templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate
+    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenInvite,
+    templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate,
+    tagsEnabled,onTagsEnabledChange,ignoreHexTags,onIgnoreHexTagsChange,ignoreNumberTags,onIgnoreNumberTagsChange,
+    ignoreList,onAddIgnoreRule,onRemoveIgnoreRule
   }=props;
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
+  const [newIgnoreRule,setNewIgnoreRule]=useState("");
 
   const spaceItems:[SettingsTab,LucideIcon][]=[
     ["Templates",FileText],
     ["Published Content",Globe],
+    ["Tags",TagIcon],
     ["Space Settings",Settings2]
   ];
   const preferenceItems:[SettingsTab,LucideIcon][]=[
@@ -194,8 +208,27 @@ export function SettingsView(props:Props) {
             <h3>My Space</h3>
             <SettingRow title="Space name" description="My Space" action={<span className="craft-settings-secondary">Personal</span>}/>
             <SettingRow title="Members &amp; Invites" description="Invite people to collaborate in this space." action={<button type="button" className="craft-settings-link" onClick={onOpenInvite}>Manage <ChevronRight size={14}/></button>}/>
-            <SettingRow title="Tags" description="Organize documents with tags." action={<button type="button" className="craft-settings-link" onClick={onOpenTags}>Open <ChevronRight size={14}/></button>}/>
+            <SettingRow title="Tags" description="Organize documents with tags." action={<button type="button" className="craft-settings-link" onClick={()=>onTabChange("Tags")}>Open <ChevronRight size={14}/></button>}/>
             <SettingRow title="Templates" description="View templates created in this space." action={<button type="button" className="craft-settings-link" onClick={onOpenTemplates}>Open <ChevronRight size={14}/></button>}/>
+          </section>
+        </>}
+
+        {tab==="Tags"&&<>
+          <h2>Tags</h2>
+          <p className="craft-settings-note">Changing these settings won't affect other members' settings.</p>
+          <section className="craft-settings-section">
+            <SettingRow title="Use Tags" description="Recognize hashtags in your documents and tasks." action={<Switch checked={tagsEnabled} onChange={onTagsEnabledChange} label="Use Tags"/>}/>
+          </section>
+          <section className="craft-settings-section">
+            <h3>Ignore List</h3>
+            <p className="craft-settings-note">Anything here stays out of your tag list, even with a hashtag.</p>
+            <SettingRow title="Hex Color Value" action={<Switch checked={ignoreHexTags} onChange={onIgnoreHexTagsChange} label="Ignore hex color values"/>}/>
+            <SettingRow title="Numbers" action={<Switch checked={ignoreNumberTags} onChange={onIgnoreNumberTagsChange} label="Ignore number-only tags"/>}/>
+            {ignoreList.map(rule=><div className="craft-tag-ignore-item" key={rule}><span>#{rule}</span><button type="button" onClick={()=>onRemoveIgnoreRule(rule)} aria-label={"Remove "+rule}>×</button></div>)}
+            <form className="craft-tag-ignore-form" onSubmit={event=>{event.preventDefault();const rule=newIgnoreRule.trim().replace(/^#/,"").toLowerCase();if(!rule)return;onAddIgnoreRule(rule);setNewIgnoreRule("");}}>
+              <input value={newIgnoreRule} onChange={event=>setNewIgnoreRule(event.target.value)} placeholder="Add a tag pattern" aria-label="Custom ignored tag pattern"/>
+              <button type="submit" disabled={!newIgnoreRule.trim()}>Add Custom Rule</button>
+            </form>
           </section>
         </>}
 
