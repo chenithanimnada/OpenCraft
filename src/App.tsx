@@ -44,7 +44,7 @@ export default function App(){
  const saveNotices=(v:Notice[])=>{persist("oc-notices",v,setNotices);const client=supabase;if(client){v.forEach(n=>{if(n.id.length>10)client.from("notifications").update({read_at:n.read?new Date().toISOString():null}).eq("id",n.id).then(({error})=>{if(error)console.error("Notification update failed",error);});});}};
  const current=docs.find(d=>d.id===active),unread=notices.filter(n=>!n.read).length;
  const displayName=profileName.trim()||authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"My profile";
- const profileInitials=displayName.split(/\\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase().slice(0,2)||"OC";
+ const profileInitials=displayName.split(/\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase().slice(0,2)||"OC";
  const filtered=docs.filter(d=>(d.title+" "+d.excerpt).toLowerCase().includes(query.toLowerCase())&&(page!=="Starred"||d.favorite)&&(page!=="Unsorted"||!d.folder||d.folder==="Unsorted")&&(!selectedFolder||d.folder===selectedFolder));
  const nav=(p:Page,Icon:any,label?:string)=><button className={"nav-item "+(page===p&&!active?"active":"")} onClick={()=>{setPage(p);setSelectedFolder(null);setActive(null);setMobile(false)}}><SidebarIcon name={label??p} Icon={Icon}/>{label??p}{p==="Tasks"&&<small>{tasks.filter(t=>!t.done).length}</small>}</button>;
  const createDoc=()=>{const chosen=folders.find(f=>f.name===selectedFolder);const d={id:crypto.randomUUID(),title:docName.trim()||"Untitled",folder:selectedFolder||"Unsorted",folderId:chosen?.id??null,emoji:"📄",excerpt:"A blank page, ready for your thoughts."};saveDocs([d,...docs]);setActive(d.id);setDocName("");setNewDoc(false)};
