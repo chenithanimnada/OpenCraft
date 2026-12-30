@@ -85,7 +85,7 @@ export function CollectionBlock({value,onChange}:Props){
  const changeStatus=(rowId:string,status:string,field:CollectionField)=>{
   updateRow(rowId,field.id,status);
  };
- const onDrop=(event:DragEvent<HTMLDivElement>,status:string)=>{
+ const onDrop=(event:DragEvent<HTMLElement>,status:string)=>{
   event.preventDefault();
   const rowId=event.dataTransfer.getData("text/plain");
   if(rowId&&groupField)updateRow(rowId,groupField.id,status);
