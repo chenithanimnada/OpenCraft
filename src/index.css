@@ -2727,3 +2727,40 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .top-search>span{flex:1;min-width:0;overflow:hidden;color:var(--text-secondary,#555);text-overflow:ellipsis;white-space:nowrap}
 .top-search:focus-visible{outline:2px solid var(--oc-primary);outline-offset:2px}
 @media(max-width:760px){.top-search>span{display:none}}
+
+/* Task planning metadata and Daily Note task integration */
+.craft-task-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.craft-task-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:var(--text-tertiary);font-size:10px}
+.craft-task-meta span{display:inline-flex;align-items:center;gap:4px}
+.task-deadline-label{color:#a14e3a!important}
+.task-details{position:relative;flex:none}
+.task-details>summary{list-style:none;width:30px;height:30px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;color:var(--text-tertiary);cursor:pointer}
+.task-details>summary::-webkit-details-marker{display:none}
+.task-details>summary:hover,.task-details[open]>summary{background:var(--surface-muted);border-color:var(--line);color:var(--text)}
+.task-details-popover{position:absolute;z-index:18;right:0;top:36px;width:245px;padding:13px;display:grid;gap:10px;border:1px solid var(--line-strong);border-radius:11px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.15)}
+.task-details-popover label{display:grid;gap:5px;color:var(--text-secondary);font-size:11px;font-weight:600}
+.task-details-popover input,.task-details-popover select{width:100%;min-width:0;height:34px;padding:0 8px;border:1px solid var(--line-strong);border-radius:7px;background:var(--workspace-bg);color:var(--text);font-size:12px}
+.task-details-popover small{color:var(--text-secondary);font-size:10px;line-height:1.45}
+.daily-note-tasks{margin:18px 0 25px;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text)}
+.daily-note-tasks>header{display:flex;align-items:center;gap:9px}
+.daily-note-tasks-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#e9eff8;color:#5477a7}
+.daily-note-tasks>header>div:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}
+.daily-note-tasks>header b{font-size:12px;font-weight:650}
+.daily-note-tasks>header small{font-size:10px;color:var(--text-secondary)}
+.daily-note-tasks>header>button{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--text-secondary);font-size:11px;font-weight:600}
+.daily-note-task-list{display:grid;gap:1px;margin-top:9px}
+.daily-note-task{min-height:34px;display:flex;align-items:center;gap:9px;padding:4px 2px;font-size:12px;color:var(--text)}
+.daily-note-task input{width:14px;height:14px;accent-color:var(--oc-primary)}
+.daily-note-task span{min-width:0;flex:1}
+.daily-note-task small{font-size:10px;color:var(--text-secondary)}
+.daily-note-task.is-complete span{text-decoration:line-through;color:var(--text-tertiary)}
+.daily-note-tasks-empty{margin:12px 0;color:var(--text-secondary);font-size:11px}
+.daily-note-task-form{display:flex;gap:7px;margin-top:10px}
+.daily-note-task-form input{min-width:0;flex:1;height:34px;padding:0 9px;border:1px solid var(--line-strong);border-radius:7px;background:var(--workspace-bg);color:var(--text);font-size:12px}
+.daily-note-task-form button{padding:0 11px;border:0;border-radius:7px;background:var(--text);color:var(--workspace-bg);font-size:11px;font-weight:650}
+.daily-note-task-form button:disabled{opacity:.45}
+.daily-note-task-foot{display:flex;align-items:center;gap:5px;margin-top:9px;color:var(--text-tertiary);font-size:9px}
+.calendar-task-deadline{margin-left:auto;color:#a14e3a;font-size:10px;white-space:nowrap}
+.dark-mode .daily-note-tasks-icon{background:#303c50;color:#b5c8ea}
+.dark-mode .task-deadline-label,.dark-mode .calendar-task-deadline{color:#e5a18f!important}
+@media(max-width:640px){.task-details-popover{right:-4px;width:min(245px,calc(100vw - 70px))}.daily-note-tasks{padding:11px}.calendar-task-deadline{display:none}}
