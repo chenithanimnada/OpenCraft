@@ -37,8 +37,9 @@ export function TagsView({
   const [deleteTarget,setDeleteTarget]=useState<string|null>(null);
   const [renameError,setRenameError]=useState("");
 
-  const visibleTags=selectedTag?tags.filter(tag=>tag===selectedTag||tag.startsWith(selectedTag+"/")):tags;
-  const visibleDocuments=documents.filter(doc=>!selectedTag||doc.tags.some(tag=>tag===selectedTag||tag.startsWith(selectedTag+"/")));
+  const selectedMatches=(tag:string)=>!selectedTag|| (selectedTag.includes("/")?tag===selectedTag:tag===selectedTag||tag.startsWith(selectedTag+"/"));
+  const visibleTags=tags.filter(selectedMatches);
+  const visibleDocuments=documents.filter(doc=>!selectedTag||doc.tags.some(selectedMatches));
   const pinned=(tag:string)=>pinnedTags.includes(tag);
 
   const openRename=(tag:string)=>{setRenameTarget(tag);setRenameValue(tag);setRenameError("");};
