@@ -1,4 +1,5 @@
-import {Bell, Check, ChevronRight, FileText, Folder, Globe, Info, Moon, Monitor, Palette, Plug, Settings2, Shield, Sparkles, Sun, Users, UserRound} from "lucide-react";
+import type {CSSProperties, ReactNode} from "react";
+import {Bell, Check, ChevronRight, FileText, Globe, Info, Palette, Plug, Settings2, Sparkles, Users, UserRound, type LucideIcon} from "lucide-react";
 
 export type SettingsTab =
   | "Appearance & Sound"
@@ -55,14 +56,14 @@ function Switch({checked,onChange,label}:{checked:boolean;onChange:(value:boolea
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={"settings-switch"+(checked?" is-on":"")} onClick={()=>onChange(!checked)}><span/></button>;
 }
 
-function SettingRow({title,description,action}:{title:string;description?:string;action:React.ReactNode}) {
+function SettingRow({title,description,action}:{title:string;description?:string;action:ReactNode}) {
   return <div className="craft-setting-row">
     <div className="craft-setting-copy"><b>{title}</b>{description&&<span>{description}</span>}</div>
     <div className="craft-setting-action">{action}</div>
   </div>;
 }
 
-function NavItem({name,selected,icon:Icon,onClick}:{name:SettingsTab;selected:boolean;icon:typeof Folder;onClick:()=>void}) {
+function NavItem({name,selected,icon:Icon,onClick}:{name:SettingsTab;selected:boolean;icon:LucideIcon;onClick:()=>void}) {
   return <button type="button" className={"craft-settings-nav-item"+(selected?" selected":"")} onClick={onClick}>
     <Icon size={15}/><span>{name}</span>
   </button>;
@@ -81,7 +82,7 @@ export function SettingsView(props:Props) {
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
 
-  const spaceItems:[SettingsTab,typeof Folder][]=[
+  const spaceItems:[SettingsTab,LucideIcon][]=[
     ["Templates",FileText],
     ["Published Content",Globe],
     ["Space Settings",Settings2]
@@ -121,7 +122,7 @@ export function SettingsView(props:Props) {
         </div>
       </nav>
 
-      <main className="craft-settings-content">
+      <div className="craft-settings-content">
         {tab==="Appearance & Sound"&&<>
           <h2>Appearance &amp; Sound</h2>
           <section className="craft-settings-section">
@@ -139,7 +140,7 @@ export function SettingsView(props:Props) {
           <section className="craft-settings-section">
             <h3>Accent Color</h3>
             <div className="craft-accent-options" role="radiogroup" aria-label="Accent color">
-              {accents.map(accent=><button type="button" key={accent.name} role="radio" aria-checked={accentColor===accent.value} aria-label={accent.name} title={accent.name} className={"craft-accent-swatch"+(accentColor===accent.value?" selected":"")} style={{"--swatch":accent.value} as React.CSSProperties} onClick={()=>onAccentChange(accent.value)}>
+              {accents.map(accent=><button type="button" key={accent.name} role="radio" aria-checked={accentColor===accent.value} aria-label={accent.name} title={accent.name} className={"craft-accent-swatch"+(accentColor===accent.value?" selected":"")} style={{"--swatch":accent.value} as CSSProperties} onClick={()=>onAccentChange(accent.value)}>
                 {accentColor===accent.value&&<Check size={14}/>}
               </button>)}
             </div>
@@ -231,7 +232,7 @@ export function SettingsView(props:Props) {
             <SettingRow title="Version" description="0.2.0" action={<span className="craft-settings-secondary">Early access</span>}/>
           </section>
         </>}
-      </main>
+      </div>
     </div>
   </section>;
 }
