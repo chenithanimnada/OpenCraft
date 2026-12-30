@@ -87,14 +87,14 @@ export function SettingsView(props:Props) {
     ["Published Content",Globe],
     ["Space Settings",Settings2]
   ];
-  const preferenceItems:[SettingsTab,typeof Folder][]=[
+  const preferenceItems:[SettingsTab,LucideIcon][]=[
     ["Appearance & Sound",Palette],
     ["Notifications",Bell],
     ["Assistant",Sparkles],
     ["Integrations",Plug],
     ["Advanced",Settings2]
   ];
-  const accountItems:[SettingsTab,typeof Folder][]=[
+  const accountItems:[SettingsTab,LucideIcon][]=[
     ["My Spaces",Users],
     ["Account Settings",UserRound],
     ["About",Info]
