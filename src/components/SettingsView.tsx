@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import type {CSSProperties, ReactNode} from "react";
 import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Tag as TagIcon, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
@@ -21,7 +21,16 @@ export type ThemeMode = "system" | "light" | "dark";
 
 type Accent = {name:string; value:string};
 
+type SpaceSummary={id:string;name:string;role:string};
+
 type Props = {
+  spaces:SpaceSummary[];
+  currentSpaceId:string|null;
+  currentSpaceName:string;
+  currentSpaceRole:string;
+  onSwitchSpace:(id:string)=>void;
+  onCreateSpace:(name:string)=>Promise<string|null>;
+  onRenameSpace:(name:string)=>Promise<string|null>;
   tab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
   themeMode: ThemeMode;
@@ -98,11 +107,20 @@ export function SettingsView(props:Props) {
     authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenInvite,
     templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate,
     tagsEnabled,onTagsEnabledChange,ignoreHexTags,onIgnoreHexTagsChange,ignoreNumberTags,onIgnoreNumberTagsChange,
-    ignoreList,onAddIgnoreRule,onRemoveIgnoreRule
+    ignoreList,onAddIgnoreRule,onRemoveIgnoreRule,
+    spaces,currentSpaceId,currentSpaceName,currentSpaceRole,onSwitchSpace,onCreateSpace,onRenameSpace
   }=props;
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
   const [newIgnoreRule,setNewIgnoreRule]=useState("");
+  const [newSpaceName,setNewSpaceName]=useState("");
+  const [spaceNameDraft,setSpaceNameDraft]=useState(currentSpaceName);
+  const [spaceActionMessage,setSpaceActionMessage]=useState("");
+  const [spaceSaving,setSpaceSaving]=useState(false);
+  useEffect(()=>setSpaceNameDraft(currentSpaceName),[currentSpaceId,currentSpaceName]);
+  const canManageSpace=currentSpaceRole==="owner"||currentSpaceRole==="admin";
+  const submitNewSpace=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();setSpaceSaving(true);setSpaceActionMessage("");const error=await onCreateSpace(newSpaceName);setSpaceSaving(false);if(error){setSpaceActionMessage(error);return;}setNewSpaceName("");setSpaceActionMessage("Space created.");};
+  const saveSpaceName=async()=>{setSpaceSaving(true);setSpaceActionMessage("");const error=await onRenameSpace(spaceNameDraft);setSpaceSaving(false);setSpaceActionMessage(error||"Space name saved.");};
 
   const spaceItems:[SettingsTab,LucideIcon][]=[
     ["Templates",FileText],
@@ -129,7 +147,7 @@ export function SettingsView(props:Props) {
       <nav className="craft-settings-nav" aria-label="Settings">
         <div className="craft-settings-space">
           <span className="craft-settings-space-icon">C</span>
-          <span><b>My Space</b><small>Personal space</small></span>
+          <span><b>{currentSpaceName}</b><small>{currentSpaceRole}</small></span>
         </div>
         <div className="craft-settings-nav-group">
           <span className="craft-settings-nav-label">MY SPACE</span>
@@ -192,28 +210,32 @@ export function SettingsView(props:Props) {
 
         {tab==="My Spaces"&&<>
           <h2>My Spaces</h2>
+          <p className="craft-settings-note">Separate spaces keep documents, tasks, folders and tags organized independently.</p>
           <section className="craft-settings-section">
-            <h3>Personal Spaces</h3>
-            <div className="craft-space-list-row">
-              <span className="craft-settings-space-icon">C</span>
-              <span className="craft-settings-space-name"><b>My Space</b><small>Current space</small></span>
-              <span className="craft-settings-current">Current</span>
-            </div>
+            <div className="craft-settings-section-header"><h3>Your Spaces</h3><span className="craft-settings-secondary">{spaces.length} total</span></div>
+            {spaces.length===0?<EmptyPage message="No spaces are available for this account yet."/>:<div className="craft-spaces-list">{spaces.map(space=><div className={"craft-space-list-row"+(space.id===currentSpaceId?" is-current":"")} key={space.id}><span className="craft-settings-space-icon">{space.name.slice(0,1).toUpperCase()}</span><span className="craft-settings-space-name"><b>{space.name}</b><small>{space.role}</small></span>{space.id===currentSpaceId?<span className="craft-settings-current">Current</span>:<button type="button" className="craft-settings-link" onClick={()=>onSwitchSpace(space.id)}>Switch <ChevronRight size={14}/></button>}</div>)}</div>}
+          </section>
+          <section className="craft-settings-section">
+            <h3>Create a Space</h3>
+            <form className="craft-space-create-form" onSubmit={submitNewSpace}><input maxLength={80} value={newSpaceName} onChange={event=>setNewSpaceName(event.target.value)} placeholder="Space name" aria-label="New space name"/><button type="submit" disabled={spaceSaving||!newSpaceName.trim()}>{spaceSaving?"Creating…":"Create Space"}</button></form>
+            {spaceActionMessage&&<p className="craft-settings-feedback" role="status">{spaceActionMessage}</p>}
           </section>
         </>}
 
         {tab==="Space Settings"&&<>
           <h2>Space Settings</h2>
           <section className="craft-settings-section">
-            <h3>My Space</h3>
-            <SettingRow title="Space name" description="My Space" action={<span className="craft-settings-secondary">Personal</span>}/>
+            <h3>{currentSpaceName}</h3>
+            <div className="craft-space-rename-row"><label htmlFor="craft-space-name">Space name</label><div><input id="craft-space-name" maxLength={80} value={spaceNameDraft} onChange={event=>setSpaceNameDraft(event.target.value)} disabled={!canManageSpace}/><button type="button" onClick={()=>void saveSpaceName()} disabled={spaceSaving||!canManageSpace||!spaceNameDraft.trim()||spaceNameDraft.trim()===currentSpaceName}>{spaceSaving?"Saving…":"Save"}</button></div></div>
+            {spaceActionMessage&&<p className="craft-settings-feedback" role="status">{spaceActionMessage}</p>}
+            <SettingRow title="Role" description={currentSpaceRole} action={<span className="craft-settings-secondary">{canManageSpace?"Can manage space":"Limited access"}</span>}/>
             <SettingRow title="Members &amp; Invites" description="Invite people to collaborate in this space." action={<button type="button" className="craft-settings-link" onClick={onOpenInvite}>Manage <ChevronRight size={14}/></button>}/>
             <SettingRow title="Tags" description="Organize documents with tags." action={<button type="button" className="craft-settings-link" onClick={()=>onTabChange("Tags")}>Open <ChevronRight size={14}/></button>}/>
             <SettingRow title="Templates" description="View templates created in this space." action={<button type="button" className="craft-settings-link" onClick={onOpenTemplates}>Open <ChevronRight size={14}/></button>}/>
           </section>
         </>}
 
-        {tab==="Tags"&&<>
+{tab==="Tags"&&<>
           <h2>Tags</h2>
           <p className="craft-settings-note">Changing these settings won't affect other members' settings.</p>
           <section className="craft-settings-section">
