@@ -23,9 +23,10 @@ export function extractTags(text: string, settings: TagIgnoreSettings): string[]
 export function rewriteTagOccurrences(text: string, source: string, replacement: string | null): string {
   const normalizedSource = source.trim().replace(/^#/, "").toLowerCase();
   if (!normalizedSource) return text;
+  const isParentTag = !normalizedSource.includes("/");
   return text.replace(TAG_PATTERN, (full, prefix: string, rawName: string) => {
     const name = rawName.toLowerCase();
-    if (name !== normalizedSource && !name.startsWith(normalizedSource + "/")) return full;
+    if (name !== normalizedSource && !(isParentTag && name.startsWith(normalizedSource + "/"))) return full;
     if (replacement === null) return prefix;
     const suffix = rawName.slice(normalizedSource.length);
     return prefix + "#" + replacement.trim().replace(/^#/, "").toLowerCase() + suffix;
@@ -35,5 +36,5 @@ export function rewriteTagOccurrences(text: string, source: string, replacement:
 export function matchesTag(tag: string, selected: string | null): boolean {
   if (!selected) return true;
   const normalized = selected.trim().replace(/^#/, "").toLowerCase();
-  return tag === normalized || tag.startsWith(normalized + "/");
+  return normalized.includes("/") ? tag === normalized : tag === normalized || tag.startsWith(normalized + "/");
 }
