@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {ArrowLeft, BookOpen, Copy, FileText, MoreHorizontal, Plus, Trash2} from "lucide-react";
+import {ArrowLeft, Copy, FileText, MoreHorizontal, Plus, Trash2} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,7 @@ type Props = {
   onOpenTemplate:(id:string)=>void;
   onUseTemplate:(id:string)=>void;
   onDuplicateTemplate:(id:string)=>void;
+  onMoveTemplate:(id:string)=>void;
   onDeleteTemplate:(id:string)=>void;
   onCreateFromPreset:(title:string,content:string)=>void;
 };
@@ -54,7 +55,7 @@ const galleryTemplates = [
 ];
 
 export function TemplatesView({
-  templates,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onDeleteTemplate,onCreateFromPreset
+  templates,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate,onCreateFromPreset
 }:Props) {
   const [galleryOpen,setGalleryOpen]=useState(false);
 
@@ -107,6 +108,7 @@ export function TemplatesView({
                 <DropdownMenuItem onSelect={()=>onOpenTemplate(template.id)}>Edit</DropdownMenuItem>
                 <DropdownMenuItem onSelect={()=>onUseTemplate(template.id)}>Use Template</DropdownMenuItem>
                 <DropdownMenuItem onSelect={()=>onDuplicateTemplate(template.id)}><Copy size={14}/> Duplicate</DropdownMenuItem>
+                <DropdownMenuItem onSelect={()=>onMoveTemplate(template.id)}>Move out of My Templates</DropdownMenuItem>
                 <DropdownMenuSeparator/>
                 <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={()=>onDeleteTemplate(template.id)}><Trash2 size={14}/> Delete</DropdownMenuItem>
               </DropdownMenuContent>
