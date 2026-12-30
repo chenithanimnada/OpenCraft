@@ -2820,3 +2820,28 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .slash-command-menu>button kbd{flex:none;padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:var(--workspace-bg);color:var(--text-tertiary);font-size:8px}
 .slash-command-empty{margin:0;padding:10px;color:var(--text-secondary);font-size:10px}
 .block-tools select{min-width:0}
+
+/* Real multi-space switching and management */
+.space-switch-popover{width:250px;padding:7px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);box-shadow:0 16px 40px rgba(0,0,0,.16)}
+.space-switch-heading{padding:8px 9px;color:var(--text-tertiary);font-size:9px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.space-switch-option{width:100%;min-height:43px;display:flex;align-items:center;gap:9px;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left}
+.space-switch-option:hover,.space-switch-option.selected{background:var(--surface-muted)}
+.space-option-avatar{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:8px;background:var(--accent-soft);color:var(--text);font-size:11px;font-weight:700}
+.space-switch-option>span:nth-child(2){display:flex;min-width:0;flex:1;flex-direction:column;gap:2px}
+.space-switch-option b{overflow:hidden;color:var(--text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.space-switch-option small{color:var(--text-secondary);font-size:9px;text-transform:capitalize}
+.space-switch-option>svg{color:var(--accent-strong)}
+.space-switch-manage{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding:9px 8px;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;background:transparent;color:var(--text-secondary);font-size:10px;text-align:left}
+.space-switch-manage:hover{color:var(--text)}
+.craft-spaces-list{display:grid;gap:4px}
+.craft-space-list-row{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.craft-space-list-row.is-current{border-color:var(--accent-strong);background:color-mix(in srgb,var(--accent-soft) 38%,var(--surface))}
+.craft-space-create-form{display:flex;gap:8px}
+.craft-space-create-form input,.craft-space-rename-row input{min-width:0;flex:1;height:36px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:var(--workspace-bg);color:var(--text);font-size:11px}
+.craft-space-create-form button,.craft-space-rename-row button{height:36px;padding:0 12px;border:1px solid var(--text);border-radius:7px;background:var(--text);color:var(--workspace-bg);font-size:10px;font-weight:650}
+.craft-space-create-form button:disabled,.craft-space-rename-row button:disabled{opacity:.45;cursor:not-allowed}
+.craft-space-rename-row{display:grid;gap:8px;padding:13px 0;border-bottom:1px solid var(--line)}
+.craft-space-rename-row>label{color:var(--text-secondary);font-size:11px;font-weight:600}
+.craft-space-rename-row>div{display:flex;gap:8px}
+.craft-settings-feedback{margin:9px 0 0;color:var(--text-secondary);font-size:10px;line-height:1.5}
+@media(max-width:600px){.space-switch-popover{width:min(250px,calc(100vw - 40px))}.craft-space-create-form{flex-direction:column}.craft-space-create-form button{align-self:flex-start}}
