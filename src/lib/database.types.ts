@@ -263,6 +263,10 @@ export type Database = {
           created_by: string
           document_id: string | null
           due_at: string | null
+          scheduled_at: string | null
+          deadline_at: string | null
+          reminder_at: string | null
+          repeat_rule: Json | null
           id: string
           notes: string | null
           title: string
@@ -277,6 +281,10 @@ export type Database = {
           created_by?: string
           document_id?: string | null
           due_at?: string | null
+          scheduled_at?: string | null
+          deadline_at?: string | null
+          reminder_at?: string | null
+          repeat_rule?: Json | null
           id?: string
           notes?: string | null
           title: string
@@ -290,6 +298,10 @@ export type Database = {
           created_by?: string
           document_id?: string | null
           due_at?: string | null
+          scheduled_at?: string | null
+          deadline_at?: string | null
+          reminder_at?: string | null
+          repeat_rule?: Json | null
           id?: string
           notes?: string | null
           title?: string

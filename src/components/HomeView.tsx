@@ -2,7 +2,7 @@ import {ArrowRight,CalendarDays,CheckCheck,Clock3,FileText,Plus,Star} from "luci
 import {Button} from "@/components/ui/button";
 
 type HomeDocument={id:string;title:string;folder:string;emoji:string;excerpt:string;favorite?:boolean;dailyNoteDate?:string};
-type HomeTask={id:string;title:string;done:boolean;dueDate?:string};
+type HomeTask={id:string;title:string;done:boolean;dueDate?:string;deadlineDate?:string};
 type Props={
  name:string;
  documents:HomeDocument[];
@@ -23,7 +23,7 @@ export function HomeView({name,documents,tasks,onOpenDocument,onCreateDocument,o
  const dateLabel=new Intl.DateTimeFormat("en",{weekday:"long",month:"long",day:"numeric"}).format(now);
  const recent=documents.filter(doc=>!doc.dailyNoteDate).slice(0,5);
  const starred=documents.filter(doc=>doc.favorite).slice(0,4);
- const todayTasks=tasks.filter(task=>!task.done&&!!task.dueDate&&task.dueDate<=todayKey).slice(0,4);
+ const todayTasks=tasks.filter(task=>!task.done&&((!!task.dueDate&&task.dueDate<=todayKey)||(!!task.deadlineDate&&task.deadlineDate<=todayKey))).slice(0,4);
 
  return <section className="home-view">
   <header className="home-heading">

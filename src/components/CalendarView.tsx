@@ -7,6 +7,7 @@ export type CalendarTask = {
   done: boolean;
   date: string;
   dueDate?: string;
+  deadlineDate?: string;
 };
 export type CalendarNote = {
   id: string;
@@ -71,7 +72,7 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
         {showTasks && tasks.map(task => (
           <button type="button" className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id} onClick={() => onToggleTask(task.id)}>
             <span className="calendar-task-checkbox">{task.done && <Check size={11}/>}</span>
-            <span className="calendar-task-title">{task.title}</span>
+            <span className="calendar-task-title">{task.title}</span>{task.deadlineDate&&<small className="calendar-task-deadline">Deadline · {new Intl.DateTimeFormat("en",{month:"short",day:"numeric"}).format(new Date(task.deadlineDate+"T12:00:00"))}</small>}
           </button>
         ))}
         {showDailyNotes && dayNotes.map(note => (
@@ -119,7 +120,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
     cursor.setDate(cursor.getDate() + 1);
   };
 
-  const ongoingTasks = tasks.filter(task => !task.dueDate && task.date !== "Today" && task.date !== "Tomorrow");
+  const ongoingTasks = tasks.filter(task => !task.dueDate && !task.deadlineDate && task.date !== "Today" && task.date !== "Tomorrow");
 
   return (
     <section className="calendar-view">
@@ -141,7 +142,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
             {ongoingTasks.map(task => (
               <button type="button" className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id} onClick={() => onToggleTask(task.id)}>
                 <span className="calendar-task-checkbox">{task.done && <Check size={11}/>}</span>
-                <span className="calendar-task-title">{task.title}</span>
+                <span className="calendar-task-title">{task.title}</span>{task.deadlineDate&&<small className="calendar-task-deadline">Deadline · {new Intl.DateTimeFormat("en",{month:"short",day:"numeric"}).format(new Date(task.deadlineDate+"T12:00:00"))}</small>}
               </button>
             ))}
           </div>
@@ -157,6 +158,8 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           const tomorrowKey = dateKey(tomorrow);
           const dayTasks = tasks.filter(task =>
             task.dueDate === key ||
+            task.deadlineDate === key ||
+            (key === todayKey && !task.done && !!task.dueDate && task.dueDate < todayKey) ||
             (!task.dueDate && ((key === todayKey && task.date === "Today") || (key === tomorrowKey && task.date === "Tomorrow")))
           );
           const monthStart = index === 0 || date.getDate() === 1;
