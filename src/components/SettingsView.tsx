@@ -22,8 +22,16 @@ export type ThemeMode = "system" | "light" | "dark";
 type Accent = {name:string; value:string};
 
 type SpaceSummary={id:string;name:string;role:string};
+type PublishedPageSummary={id:string;documentId:string;title:string;slug:string;isPublished:boolean;publishedAt:string};
+type PublishableDocument={id:string;title:string};
 
 type Props = {
+  publishedPages:PublishedPageSummary[];
+  publishableDocuments:PublishableDocument[];
+  onPublishDocument:(documentId:string)=>Promise<string|null>;
+  onSetPublishedStatus:(id:string,isPublished:boolean)=>Promise<string|null>;
+  onDeletePublishedPage:(id:string)=>Promise<string|null>;
+  onCopyPublishedLink:(slug:string)=>Promise<void>;
   spaces:SpaceSummary[];
   currentSpaceId:string|null;
   currentSpaceName:string;
@@ -108,11 +116,16 @@ export function SettingsView(props:Props) {
     templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate,
     tagsEnabled,onTagsEnabledChange,ignoreHexTags,onIgnoreHexTagsChange,ignoreNumberTags,onIgnoreNumberTagsChange,
     ignoreList,onAddIgnoreRule,onRemoveIgnoreRule,
-    spaces,currentSpaceId,currentSpaceName,currentSpaceRole,onSwitchSpace,onCreateSpace,onRenameSpace
+    spaces,currentSpaceId,currentSpaceName,currentSpaceRole,onSwitchSpace,onCreateSpace,onRenameSpace,
+    publishedPages,publishableDocuments,onPublishDocument,onSetPublishedStatus,onDeletePublishedPage,onCopyPublishedLink
   }=props;
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
   const [newIgnoreRule,setNewIgnoreRule]=useState("");
+  const [publishDocumentId,setPublishDocumentId]=useState("");
+  const [publishing,setPublishing]=useState(false);
+  const [publishMessage,setPublishMessage]=useState("");
+  const [copiedSlug,setCopiedSlug]=useState("");
   const [newSpaceName,setNewSpaceName]=useState("");
   const [spaceNameDraft,setSpaceNameDraft]=useState(currentSpaceName);
   const [spaceActionMessage,setSpaceActionMessage]=useState("");
@@ -121,6 +134,11 @@ export function SettingsView(props:Props) {
   const canManageSpace=currentSpaceRole==="owner"||currentSpaceRole==="admin";
   const submitNewSpace=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();setSpaceSaving(true);setSpaceActionMessage("");const error=await onCreateSpace(newSpaceName);setSpaceSaving(false);if(error){setSpaceActionMessage(error);return;}setNewSpaceName("");setSpaceActionMessage("Space created.");};
   const saveSpaceName=async()=>{setSpaceSaving(true);setSpaceActionMessage("");const error=await onRenameSpace(spaceNameDraft);setSpaceSaving(false);setSpaceActionMessage(error||"Space name saved.");};
+  const canPublish=currentSpaceRole==="owner"||currentSpaceRole==="admin"||currentSpaceRole==="editor";
+  const submitPublish=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!publishDocumentId)return;setPublishing(true);setPublishMessage("");const error=await onPublishDocument(publishDocumentId);setPublishing(false);setPublishMessage(error||"Your page is live.");};
+  const togglePage=async(id:string,isPublished:boolean)=>{setPublishing(true);setPublishMessage("");const error=await onSetPublishedStatus(id,isPublished);setPublishing(false);setPublishMessage(error||(isPublished?"Page published.":"Page unpublished."));};
+  const removePage=async(id:string)=>{if(!window.confirm("Remove this published page and its public link?"))return;setPublishing(true);const error=await onDeletePublishedPage(id);setPublishing(false);setPublishMessage(error||"Published page removed.");};
+  const copyPage=async(slug:string)=>{try{await onCopyPublishedLink(slug);setCopiedSlug(slug);setPublishMessage("Public link copied.");}catch{setPublishMessage("Could not copy the link. Open the public page to copy its URL.");}};
 
   const spaceItems:[SettingsTab,LucideIcon][]=[
     ["Templates",FileText],
@@ -288,7 +306,31 @@ export function SettingsView(props:Props) {
 
         {tab==="Published Content"&&<>
           <h2>Published Content</h2>
-          <section className="craft-settings-section"><h3>Published Pages</h3><EmptyPage message="No published content."/></section>
+          <p className="craft-settings-note">Share a read-only version of a document with anyone who has its link.</p>
+          {canPublish&&<section className="craft-settings-section">
+            <h3>Publish a Document</h3>
+            <form className="craft-publish-form" onSubmit={submitPublish}>
+              <select value={publishDocumentId} onChange={event=>setPublishDocumentId(event.target.value)} aria-label="Choose a document">
+                <option value="">Choose a document…</option>
+                {publishableDocuments.map(document=><option value={document.id} key={document.id}>{document.title}</option>)}
+              </select>
+              <button type="submit" disabled={publishing||!publishDocumentId}>{publishing?"Publishing…":"Publish"}</button>
+            </form>
+          </section>}
+          <section className="craft-settings-section">
+            <div className="craft-settings-section-header"><h3>Published Pages</h3><span className="craft-settings-secondary">{publishedPages.filter(page=>page.isPublished).length} live</span></div>
+            {publishedPages.length===0?<EmptyPage message="No published pages yet."/>:<div className="craft-published-list">{publishedPages.map(page=><article className="craft-published-row" key={page.id}>
+              <div className="craft-published-icon"><Globe size={16}/></div>
+              <div className="craft-published-copy"><b>{page.title}</b><small>{page.isPublished?"Live · ":"Unpublished · "}{new Date(page.publishedAt).toLocaleDateString()}</small><a href={"/p/"+encodeURIComponent(page.slug)} target="_blank" rel="noreferrer">/p/{page.slug}</a></div>
+              <span className={"craft-published-status"+(page.isPublished?" is-live":"")}>{page.isPublished?"Live":"Private"}</span>
+              <div className="craft-published-actions">
+                {page.isPublished&&<button type="button" onClick={()=>void copyPage(page.slug)} title="Copy public link">{copiedSlug===page.slug?<Check size={14}/>:<Copy size={14}/>}</button>}
+                {canPublish&&<button type="button" disabled={publishing} onClick={()=>void togglePage(page.id,!page.isPublished)}>{page.isPublished?"Unpublish":"Publish"}</button>}
+                {canPublish&&<button type="button" disabled={publishing} onClick={()=>void removePage(page.id)} title="Remove published page"><Trash2 size={14}/></button>}
+              </div>
+            </article>)}</div>}
+            {publishMessage&&<p className="craft-settings-feedback" role="status">{publishMessage}</p>}
+          </section>
         </>}
 
         {tab==="Integrations"&&<>
