@@ -23,7 +23,7 @@ type Props = {
   onToggleFavorite:(id:string)=>void;
 };
 
-const tones=["lavender","peach","sage","butter","aqua","rose"];
+const tones=["paper"];
 
 function DocumentPreview({doc,tone}:{doc:OverviewDocument;tone:string}) {
   return (
