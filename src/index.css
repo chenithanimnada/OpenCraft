@@ -597,7 +597,7 @@ button { cursor: pointer; }
 .editor-toolbar { height: 43px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--line, #e3e3e0); }
 .toolbar-right { display: flex; align-items: center; gap: 7px; }
 .saved-label { display: flex; align-items: center; gap: 4px; color: var(--text-tertiary, #777); font-size: 9px; }
-.document-paper { max-width: 790px; margin: 34px auto 70px; padding: 0 45px; }
+.document-paper { max-width: 790px; margin: 34px auto 70px; padding: 0 45px; font-size: 14px; }
 .document-meta { margin-bottom: 24px; color: var(--text-tertiary, #777); font-size: 10px; }
 .doc-emoji { margin-bottom: 12px; font-size: 29px; }
 .document-title { width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text, #171717); font-size: 34px; font-weight: 700; letter-spacing: -1.2px; }
@@ -655,7 +655,8 @@ button { cursor: pointer; }
   outline: 0;
   background: transparent;
   color: var(--text, #171717);
-  font: 14px/1.8 Inter, sans-serif;
+  font: inherit;
+  line-height: 1.8;
 }
 .block-input-wrap textarea::placeholder { color: var(--text-tertiary, #777); opacity: .82; }
 .block-heading1 textarea { color: var(--text, #171717); font-size: 27px; font-weight: 700; line-height: 1.3; letter-spacing: -.8px; }
@@ -2771,7 +2772,7 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .document-paper .block-input-wrap textarea{font-family:inherit;color:inherit}
 .document-paper .block-heading1 textarea,.document-paper .block-heading2 textarea,.document-paper .block-quote textarea{color:inherit;font-family:inherit}
 .document-paper .block-code textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.7}
-.document-paper .block-input-wrap textarea{font-size:inherit;line-height:1.8}
+.document-paper .block-input-wrap textarea{line-height:1.8}
 .document-style-panel{max-height:calc(100dvh - 160px);overflow-y:auto;padding:14px 11px 18px}
 .style-panel-heading,.style-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .style-panel-heading{margin-bottom:18px;color:var(--text);font-size:10px;font-weight:750;letter-spacing:.08em}
