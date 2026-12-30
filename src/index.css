@@ -2905,3 +2905,29 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .public-numbered{display:flex;gap:10px;margin:.35em 0;line-height:1.8}
 .public-numbered span{flex:none;opacity:.65}
 .info-row{cursor:default}
+
+/* Document export menu and print output */
+.document-export-popover{width:255px;padding:7px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text)}
+.document-export-heading{padding:7px 9px;color:var(--text-tertiary);font-size:8px;font-weight:750;letter-spacing:.1em}
+.document-export-popover>button{width:100%;display:flex;align-items:center;gap:10px;padding:9px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left}
+.document-export-popover>button:hover{background:var(--surface-muted)}
+.document-export-popover>button>svg{flex:none;color:var(--text-secondary)}
+.document-export-popover>button>span{display:flex;flex-direction:column;gap:3px}
+.document-export-popover>button b{font-size:11px;font-weight:650}
+.document-export-popover>button small{color:var(--text-secondary);font-size:9px}
+@media print{
+ @page{margin:18mm}
+ html,body{background:#fff!important;color:#111!important}
+ body *{visibility:hidden!important}
+ .document-paper,.document-paper *{visibility:visible!important}
+ .document-paper{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111!important}
+ .document-paper .document-title{margin:0 0 20px!important;padding:0!important;border:0!important;background:transparent!important;color:#111!important;font-size:30px!important}
+ .document-paper .block-tools,.document-paper .block-add-row,.document-paper .slash-command-menu,.document-paper .tag-suggestions{display:none!important}
+ .document-paper .block-input-wrap textarea{height:auto!important;min-height:1.7em!important;overflow:visible!important;resize:none!important;border:0!important;outline:0!important;background:transparent!important;color:#111!important;white-space:pre-wrap!important;box-shadow:none!important}
+ .document-paper .block-image-editor{border:0!important;padding:0!important;background:transparent!important}
+ .document-paper .block-image-editor label{display:none!important}
+ .document-paper .block-image-editor img{max-width:100%!important;max-height:650px!important}
+ .document-paper .daily-note-tasks{break-inside:avoid}
+ .document-paper .daily-note-tasks,.document-paper .public-collection{border-color:#ddd!important;background:#fff!important;color:#111!important}
+ .document-paper .public-code{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
