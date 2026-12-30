@@ -2552,3 +2552,26 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
   --color-primary: #4779ac;
   --color-accent-foreground: #b3d0ed;
 }
+
+
+/* Starred folders — quiet, compact Craft-style navigation */
+.folder-nav-row{display:flex;align-items:center;position:relative;min-width:0}
+.folder-nav-row>.nav-item{flex:1;min-width:0;padding-right:30px}
+.folder-nav-row>.nav-item>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-star-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:25px;height:25px;border:0;border-radius:6px;background:transparent;color:var(--text-secondary,#626262);opacity:0;cursor:pointer;transition:opacity .15s,background .15s,color .15s}
+.folder-nav-row:hover .folder-star-toggle,.folder-star-toggle:focus-visible,.folder-star-toggle.is-starred{opacity:1}
+.folder-star-toggle:hover{background:var(--surface-muted,#ededec);color:var(--text,#262626)}
+.folder-star-toggle.is-starred{color:var(--oc-primary-hover,#4f78a8)}
+.starred-folders-section{margin:4px 0 26px}
+.starred-folders-section h2{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--text-secondary,#626262)}
+.starred-folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.starred-folder-card{display:flex;align-items:center;gap:11px;min-width:0;min-height:54px;padding:10px 12px;border:1px solid var(--line-strong,#d1d1d0);border-radius:10px;background:var(--surface,#f7f7f6);color:var(--text,#262626);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.starred-folder-card:hover{border-color:var(--oc-primary,#668fbd);background:var(--surface-muted,#ededec)}
+.starred-folder-icon{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:8px;background:var(--surface-muted,#ededec);color:var(--text,#262626)}
+.starred-folder-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:550;color:var(--text,#262626)}
+.starred-folder-chevron{flex:0 0 auto;color:var(--text-secondary,#626262)}
+.dark-mode .starred-folder-card{background:var(--surface,#242424);color:var(--text,#f2f2f2);border-color:var(--line-strong,#444)}
+.dark-mode .starred-folder-card:hover{background:var(--surface-muted,#303030)}
+.dark-mode .starred-folder-icon{background:var(--surface-muted,#303030);color:var(--text,#f2f2f2)}
+.dark-mode .starred-folder-name{color:var(--text,#f2f2f2)}
+@media(max-width:640px){.starred-folder-grid{grid-template-columns:1fr}}
