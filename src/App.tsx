@@ -45,7 +45,8 @@ export default function App(){
  const current=docs.find(d=>d.id===active),unread=notices.filter(n=>!n.read).length;
  const displayName=profileName.trim()||authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"My profile";
  const profileInitials=displayName.split(/\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase().slice(0,2)||"OC";
- const templateDocs=docs.filter(d=>d.isTemplate);\n const filtered=docs.filter(d=>!d.isTemplate&&(d.title+" "+d.excerpt).toLowerCase().includes(query.toLowerCase())&&(page!=="Starred"||d.favorite)&&(page!=="Unsorted"||!d.folder||d.folder==="Unsorted")&&(!selectedFolder||d.folder===selectedFolder));
+ const templateDocs=docs.filter(d=>d.isTemplate);
+ const filtered=docs.filter(d=>!d.isTemplate&&(d.title+" "+d.excerpt).toLowerCase().includes(query.toLowerCase())&&(page!=="Starred"||d.favorite)&&(page!=="Unsorted"||!d.folder||d.folder==="Unsorted")&&(!selectedFolder||d.folder===selectedFolder));
  const dailyNotes=docs.flatMap(doc=>{if(doc.emoji!=="📅")return [];const date=new Date(doc.title);return Number.isNaN(date.getTime())?[]:[{id:doc.id,title:doc.title,dateKey:localDateKey(date)}];});
  const nav=(p:Page,Icon:any,label?:string)=><button className={"nav-item "+(page===p&&!active?"active":"")} onClick={()=>{setPage(p);setSelectedFolder(null);setActive(null);setMobile(false)}}><SidebarIcon name={label??p} Icon={Icon}/>{label??p}</button>;
  const openNewDocument=()=>{setDocName("");setNewDocKind("document");setNewDoc(true);};
