@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useState, type FormEvent} from "react";
 import {Check, ChevronUp, FilePlus2, Plus} from "lucide-react";
 
 export type CalendarTask = {
@@ -50,7 +50,7 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
   const weekday = new Intl.DateTimeFormat("en", {weekday:"long"}).format(date);
   const dayNotes = notes.filter(note => note.dateKey === key);
 
-  function submitTask(event: React.FormEvent<HTMLFormElement>) {
+  function submitTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clean = taskTitle.trim();
     if (!clean) return;
@@ -151,7 +151,6 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
       <div className="calendar-date-list">
         {dates.map((date, index) => {
           const key = dateKey(date);
-          const weekday = date.getDay();
           const todayKey = dateKey(today);
           const tomorrow = new Date(today);
           tomorrow.setDate(tomorrow.getDate() + 1);
