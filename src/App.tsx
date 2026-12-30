@@ -97,6 +97,7 @@ export default function App(){
  onOpenTemplate={id=>{setActive(id);setPage("Templates");}}
  onUseTemplate={id=>void cloneTemplate(id)}
  onDuplicateTemplate={id=>void cloneTemplate(id,true)}
+ onMoveTemplate={toggleDocTemplate}
  onDeleteTemplate={id=>void deleteTemplate(id)}
  onOpenProfile={()=>setPage("Profile")}
  onOpenConnections={()=>setPage("Connections")}
