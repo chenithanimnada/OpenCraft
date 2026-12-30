@@ -1,5 +1,6 @@
 import type {CSSProperties, ReactNode} from "react";
-import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";\nimport {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
+import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 
 export type SettingsTab =
   | "Appearance & Sound"
