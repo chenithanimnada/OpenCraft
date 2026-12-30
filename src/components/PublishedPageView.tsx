@@ -10,11 +10,12 @@ function CollectionSnapshot({value}:{value:SnapshotCollection}){
  const fields=value.fields??[],rows=value.rows??[];
  return <section className="public-collection"><h3>{value.title||"Collection"}</h3>{rows.length===0?<p>No items.</p>:<div className="public-collection-scroll"><table><thead><tr>{fields.map(field=><th key={field.id}>{field.name}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row.id}>{fields.map(field=><td key={field.id}>{String(row.values[field.id]??"")}</td>)}</tr>)}</tbody></table></div>}</section>;
 }
-function PageBlock({block}:{block:SnapshotBlock}){
+function numberedOrdinal(blocks:SnapshotBlock[],index:number){let count=1;for(let i=index-1;i>=0&&blocks[i].type==="numbered";i--)count++;return count;}
+function PageBlock({block,ordinal}:{block:SnapshotBlock;ordinal:number}){
  const content=block.content??{},text=String(content.text??"");
  if(block.type==="divider")return <hr className="public-divider"/>;
  if(block.type==="image"){const url=String(content.imageUrl??"");try{const parsed=new URL(url);if(parsed.protocol==="https:"||parsed.protocol==="http:")return <figure className="public-image"><img src={url} alt={String(content.imageAlt||"Document image")}/>{content.imageAlt&&<figcaption>{String(content.imageAlt)}</figcaption>}</figure>;}catch{return null;}return null;}
- if(block.type==="numbered")return <p className="public-numbered"><span>1.</span>{text}</p>;
+ if(block.type==="numbered")return <p className="public-numbered"><span>{ordinal}.</span>{text}</p>;
  if(block.type==="heading1")return <h1 className="public-h1">{text}</h1>;
  if(block.type==="heading2")return <h2 className="public-h2">{text}</h2>;
  if(block.type==="quote")return <blockquote className="public-quote">{text}</blockquote>;
@@ -47,5 +48,5 @@ export function PublishedPageView({slug}:{slug:string}){
  const style={fontFamily:"sans",fontSize:"medium",pageWidth:"standard",background:"",textColor:"",...(record.content.style??{})} as DocumentStyle;
  const family=style.fontFamily==="serif"?"Georgia, 'Times New Roman', serif":style.fontFamily==="mono"?"ui-monospace, SFMono-Regular, Menlo, monospace":style.fontFamily==="rounded"?"ui-rounded, 'SF Pro Rounded', system-ui, sans-serif":"Inter, ui-sans-serif, system-ui, sans-serif";
  const maxWidth=style.pageWidth==="narrow"?650:style.pageWidth==="wide"?1000:790;
- return <main className="public-page-shell"><article className="public-document" style={{fontFamily:family,fontSize:style.fontSize==="small"?13:style.fontSize==="large"?16:14,color:style.textColor||"#292929",background:style.background||"#fff",maxWidth}}><header className="public-document-header"><h1>{record.title}</h1></header><div className="public-document-body">{(record.content.blocks??[]).map((block,index)=><PageBlock key={block.id||index} block={block}/>)}</div></article><footer className="public-footer"><a href="/">Made with OpenCraft</a></footer></main>;
+ return <main className="public-page-shell"><article className="public-document" style={{fontFamily:family,fontSize:style.fontSize==="small"?13:style.fontSize==="large"?16:14,color:style.textColor||"#292929",background:style.background||"#fff",maxWidth}}><header className="public-document-header"><h1>{record.title}</h1></header><div className="public-document-body">{(record.content.blocks??[]).map((block,index)=><PageBlock key={block.id||index} block={block} ordinal={block.type==="numbered"?numberedOrdinal(record.content.blocks??[],index):1}/>)}</div></article><footer className="public-footer"><a href="/">Made with OpenCraft</a></footer></main>;
 }

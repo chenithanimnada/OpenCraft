@@ -53,7 +53,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
   const target=blocks.find(block=>block.id===targetId);if(!target)return;
   if(["paragraph","heading1","heading2","bullet","numbered","checklist","quote","code"].includes(value)){update(targetId,{type:value as BlockType});return;}
   if(value==="alignment"){
-   const alignment=target.alignment==="left"?"center":target.alignment==="center"?"right":"left";
+   const currentAlignment=target.alignment??"left";const alignment=currentAlignment==="left"?"center":currentAlignment==="center"?"right":"left";
    update(targetId,{alignment});return;
   }
   const key=value as keyof TextMarks;
