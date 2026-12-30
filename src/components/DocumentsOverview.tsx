@@ -1,4 +1,4 @@
-import {BookOpen,FileText,Folder,Grid2X2,LayoutGrid,List,Star} from "lucide-react";
+import {BookOpen,ChevronRight,FileText,Folder,Grid2X2,LayoutGrid,List,Star} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
 
@@ -21,6 +21,8 @@ type Props = {
   onShowTemplates:()=>void;
   onOpenDocument:(id:string)=>void;
   onToggleFavorite:(id:string)=>void;
+  starredFolders?:{id:string;name:string}[];
+  onOpenFolder?:(name:string)=>void;
 };
 
 const tones=["paper"];
@@ -44,7 +46,7 @@ function DocumentPreview({doc,tone}:{doc:OverviewDocument;tone:string}) {
 }
 
 export function DocumentsOverview({
-  title,docs,view,onViewChange,onCreateDocument,onCreateFolder,onShowTemplates,onOpenDocument,onToggleFavorite
+  title,docs,view,onViewChange,onCreateDocument,onCreateFolder,onShowTemplates,onOpenDocument,onToggleFavorite,starredFolders=[],onOpenFolder
 }:Props) {
   const pageTitle=title==="Starred"?"Starred":title==="Unsorted"?"Unsorted":"All Docs";
   return (
@@ -76,11 +78,25 @@ export function DocumentsOverview({
         </div>
       </div>
 
+      {title==="Starred"&&starredFolders.length>0&&(
+        <section className="starred-folders-section" aria-label="Starred folders">
+          <h2>Folders</h2>
+          <div className="starred-folder-grid">
+            {starredFolders.map(folder=>(
+              <button type="button" className="starred-folder-card" key={folder.id} onClick={()=>onOpenFolder?.(folder.name)}>
+                <span className="starred-folder-icon"><Folder size={18}/></span>
+                <span className="starred-folder-name">{folder.name}</span>
+                <ChevronRight size={15} className="starred-folder-chevron"/>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {docs.length===0?(
         <div className="docs-empty-state">
           <div className="docs-empty-icon"><Folder size={22}/></div>
-          <h2>No documents yet</h2>
-          <Button onClick={onCreateDocument}><FileText size={15}/> Create document</Button>
+          <h2>{title==="Starred"&&starredFolders.length>0?"No starred documents":"No documents yet"}</h2>
+          {title!=="Starred"&&<Button onClick={onCreateDocument}><FileText size={15}/> Create document</Button>}
         </div>
       ):(
         <div className={"document-gallery document-gallery--"+view}>
