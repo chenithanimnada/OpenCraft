@@ -13,6 +13,8 @@ function CollectionSnapshot({value}:{value:SnapshotCollection}){
 function PageBlock({block}:{block:SnapshotBlock}){
  const content=block.content??{},text=String(content.text??"");
  if(block.type==="divider")return <hr className="public-divider"/>;
+ if(block.type==="image"){const url=String(content.imageUrl??"");try{const parsed=new URL(url);if(parsed.protocol==="https:"||parsed.protocol==="http:")return <figure className="public-image"><img src={url} alt={String(content.imageAlt||"Document image")}/>{content.imageAlt&&<figcaption>{String(content.imageAlt)}</figcaption>}</figure>;}catch{return null;}return null;}
+ if(block.type==="numbered")return <p className="public-numbered"><span>1.</span>{text}</p>;
  if(block.type==="heading1")return <h1 className="public-h1">{text}</h1>;
  if(block.type==="heading2")return <h2 className="public-h2">{text}</h2>;
  if(block.type==="quote")return <blockquote className="public-quote">{text}</blockquote>;
