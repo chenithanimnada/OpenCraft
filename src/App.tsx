@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useState,type CSSProperties} from "react";
 import {supabase,isSupabaseConfigured} from "@/lib/supabase";
 import {AuthScreen} from "@/components/AuthScreen";
 import {BrandMark} from "@/components/BrandMark";
@@ -55,7 +55,7 @@ export default function App(){
  const saveProfile=async()=>{const clean=profileName.trim();if(!clean){setProfileMessage("Enter a display name.");return;}setProfileSaving(true);setProfileMessage("");if(supabase){const {data,error}=await supabase.auth.updateUser({data:{full_name:clean}});if(error){setProfileMessage(error.message);setProfileSaving(false);return;}if(data.user)setAuthUser(data.user);}setProfileMessage("Profile updated.");setProfileSaving(false);};
  if(authLoading)return <div className="auth-shell"><div className="auth-loading">Opening your workspace…</div></div>;
  if(isSupabaseConfigured&&!authUser)return <AuthScreen dark={dark} onToggleTheme={toggleTheme}/>;
- return <div className={"app-shell "+(dark?"dark-mode":"")} style={{"--oc-primary":accentColor,"--oc-primary-hover":accentColor,"--color-primary":accentColor,"--accent-strong":accentColor,"--accent-soft":`color-mix(in srgb, ${accentColor} 14%, white)`,"--accent-soft-hover":`color-mix(in srgb, ${accentColor} 22%, white)`} as React.CSSProperties}>
+ return <div className={"app-shell "+(dark?"dark-mode":"")} style={{"--oc-primary":accentColor,"--oc-primary-hover":accentColor,"--color-primary":accentColor,"--accent-strong":accentColor,"--accent-soft":`color-mix(in srgb, ${accentColor} 14%, white)`,"--accent-soft-hover":`color-mix(in srgb, ${accentColor} 22%, white)`} as CSSProperties}>
  <aside className={"sidebar "+(mobile?"mobile-open":"")}><div className="brand-row"><BrandMark className="brand-mark" /><b className="brand-name">opencraft</b><button className="icon-button tiny"><ChevronDown size={14}/></button><button className="mobile-close icon-button" onClick={()=>setMobile(false)}><X size={17}/></button></div>
  <button className="space-switch"><span className="space-avatar">C</span><span><b>My Space</b><small>Personal workspace</small></span><ChevronDown size={14}/></button>
  <Button className="new-document" onClick={()=>setNewDoc(true)}><FileText size={16}/> New Document</Button>
@@ -85,7 +85,7 @@ export default function App(){
  authUser={authUser}
  onOpenProfile={()=>setPage("Profile")}
  onOpenConnections={()=>setPage("Connections")}
- onOpenTemplates={()=>setPage("Templates")}
+ onOpenTemplates={()=>setSettingsTab("Templates")}
  onOpenTags={()=>setPage("Tags")}
  onOpenInvite={()=>setShowInvite(true)}
 />
