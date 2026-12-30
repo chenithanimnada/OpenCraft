@@ -1230,8 +1230,7 @@ button { cursor: pointer; }
   .docs-create-button svg { width: 15px; }
   .doc-preview { min-height: 155px; }
   .doc-preview-sheet { min-height: 130px; }
-  .task-summary { gap: 25px; }
-  .appearance-card { width: calc(33.333% - 8px); }
+    .appearance-card { width: calc(33.333% - 8px); }
   .auth-redesign { padding: 19px 17px 15px; }
   .auth-brand-caption { display: none; }
   .auth-stage { grid-template-columns: 1fr; margin: 20px auto; gap: 12px; }
@@ -1354,10 +1353,6 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
 .app-shell .page-heading h1 { font-size: 30px; font-weight: 720; letter-spacing: -.9px; }
 .app-shell .page-heading p { font-size: 13px; }
 .app-shell .eyebrow { font-size: 10px; }
-.app-shell .task-row { min-height: 48px; font-size: 13px; }
-.app-shell .task-heading { font-size: 16px; }
-.app-shell .task-summary span { font-size: 11px; }
-.app-shell .task-summary b { font-size: 25px; }
 .app-shell .settings-layout { max-width: 1040px; grid-template-columns: 190px minmax(0,1fr); gap: 34px; align-items: start; }
 .app-shell .settings-nav { gap: 5px; }
 .app-shell .settings-nav button { display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 12px; border-radius: 10px; color: var(--text-secondary); font-size: 13px; font-weight: 550; }
