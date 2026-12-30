@@ -92,7 +92,7 @@ export function DocumentsOverview({
           </div>
         </section>
       )}
-      {docs.length===0&&!(title==="Starred"&&starredFolders.length>0)?(
+      {docs.length===0?(
         <div className="docs-empty-state">
           <div className="docs-empty-icon"><Folder size={22}/></div>
           <h2>{title==="Starred"&&starredFolders.length>0?"No starred documents":"No documents yet"}</h2>
