@@ -21,7 +21,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  const [tagSuggestion,setTagSuggestion]=useState<TagSuggestion|null>(null);
 
  const detectTag=(blockId:string,text:string,cursor:number):TagSuggestion|null=>{
-  const match=text.slice(0,cursor).match(/(^|[^\\w#])#([A-Za-z0-9_/-]*)$/);
+  const match=text.slice(0,cursor).match(/(^|[^\w#])#([A-Za-z0-9_/-]*)$/);
   if(!match)return null;
   return {blockId,start:cursor-match[2].length-1,end:cursor,query:match[2].toLowerCase()};
  };
