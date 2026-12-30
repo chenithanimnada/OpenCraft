@@ -2511,3 +2511,33 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
 .app-shell .craft-settings-link { color: var(--text-secondary); }
 .app-shell.dark-mode .craft-settings-secondary,
 .app-shell.dark-mode .craft-settings-link { color: var(--text-secondary); }
+
+
+/* Keep blue labels legible on pale-blue controls in light mode. */
+.app-shell .tasks-add-button,
+.app-shell .tasks-add-inline:hover,
+.app-shell .craft-settings-nav-item.selected,
+.app-shell .craft-settings-nav-item.selected svg,
+.app-shell .craft-settings-template-use,
+.app-shell .craft-template-use,
+.app-shell .craft-templates-empty>button,
+.app-shell .tags-filter-chip.selected,
+.app-shell .tags-modal-confirm,
+.app-shell .calendar-date-panel strong {
+  color: #345f8a !important;
+}
+/* Dark controls use a darker fill and light text, never pale text on a pale fill. */
+.app-shell.dark-mode .tasks-add-button,
+.app-shell.dark-mode .tasks-add-inline:hover,
+.app-shell.dark-mode .craft-settings-nav-item.selected,
+.app-shell.dark-mode .craft-settings-nav-item.selected svg,
+.app-shell.dark-mode .craft-settings-template-use,
+.app-shell.dark-mode .craft-template-use,
+.app-shell.dark-mode .craft-templates-empty>button,
+.app-shell.dark-mode .tags-filter-chip.selected,
+.app-shell.dark-mode .tags-modal-confirm {
+  border-color: #405a75 !important;
+  background: #293746 !important;
+  color: #b3d0ed !important;
+}
+.app-shell.dark-mode .calendar-date-panel strong { color: #b3d0ed !important; }
