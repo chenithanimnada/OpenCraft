@@ -37,6 +37,12 @@ type Props = {
   onOpenTemplates: () => void;
   onOpenTags: () => void;
   onOpenInvite: () => void;
+  templateDocs: {id:string;title:string;emoji:string}[];
+  onCreateTemplate: () => void;
+  onOpenTemplate: (id:string) => void;
+  onUseTemplate: (id:string) => void;
+  onDuplicateTemplate: (id:string) => void;
+  onDeleteTemplate: (id:string) => void;
 };
 
 const accents: Accent[] = [
@@ -77,7 +83,8 @@ export function SettingsView(props:Props) {
   const {
     tab,onTabChange,themeMode,onThemeChange,accentColor,onAccentChange,
     inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,
-    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite
+    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite,
+    templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onDeleteTemplate
   }=props;
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
