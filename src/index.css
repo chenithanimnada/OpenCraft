@@ -1273,7 +1273,7 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
 }
 
 
-/* Faithful Craft workspace treatment: neutral surfaces and restrained controls. */
+/* Craft workspace palette: light gray surfaces with muted blue-gray accents. */
 :root {
   --oc-primary: #657f9e;
   --oc-primary-hover: #506b8b;
@@ -1298,8 +1298,8 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
   --line: #e0e6ed;
   --line-strong: #d5dce5;
   --shadow-card: 0 1px 3px rgba(0,0,0,.035);
-  --oc-primary: #393937;
-  --oc-primary-hover: #252523;
+  --oc-primary: #657f9e;
+  --oc-primary-hover: #506b8b;
   --oc-primary-foreground: #ffffff;
   --accent-soft: #e6edf5;
   --accent-soft-hover: #dce6f1;
