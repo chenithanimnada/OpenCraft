@@ -20,7 +20,7 @@ type Task = {
   dueDate?: string;
 };
 
-type TaskTab = "Inbox" | "Today" | "Upcoming" | "All Tasks";
+type TaskTab = "Inbox" | "Today" | "Upcoming" | "All";
 type Density = "compact" | "expanded";
 
 type Props = {
@@ -66,7 +66,7 @@ export function TasksView({tasks, onToggleTask, onAddTask}: Props) {
 
   const [tab, setTab] = useState<TaskTab>(() => {
     const saved = localStorage.getItem("oc-tasks-tab");
-    return saved === "Inbox" || saved === "Today" || saved === "Upcoming" || saved === "All Tasks" ? saved : "Upcoming";
+    return saved === "Inbox" || saved === "Today" || saved === "Upcoming" ? saved : saved === "All" || saved === "All Tasks" ? "All" : "Upcoming";
   });
   const [density, setDensity] = useState<Density>(() => localStorage.getItem("oc-tasks-density") === "expanded" ? "expanded" : "compact");
   const [showScheduled, setShowScheduled] = useState(() => localStorage.getItem("oc-tasks-show-scheduled") !== "false");
@@ -94,7 +94,7 @@ export function TasksView({tasks, onToggleTask, onAddTask}: Props) {
       });
       return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
     }
-    if (tab === "All Tasks") {
+    if (tab === "All") {
       const inbox = visibleTasks.filter(task => !task.resolvedDate);
       const scheduled = visibleTasks.filter(task => !!task.resolvedDate);
       const groups: [string, typeof visibleTasks][] = [];
@@ -165,7 +165,7 @@ export function TasksView({tasks, onToggleTask, onAddTask}: Props) {
             <TabsTrigger value="Inbox" className="tasks-tab-trigger">Inbox</TabsTrigger>
             <TabsTrigger value="Today" className="tasks-tab-trigger">Today</TabsTrigger>
             <TabsTrigger value="Upcoming" className="tasks-tab-trigger">Upcoming</TabsTrigger>
-            <TabsTrigger value="All Tasks" className="tasks-tab-trigger">All Tasks</TabsTrigger>
+            <TabsTrigger value="All" className="tasks-tab-trigger">All</TabsTrigger>
           </TabsList>
         </Tabs>
 
