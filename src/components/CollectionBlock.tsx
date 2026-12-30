@@ -1,4 +1,4 @@
-import {useMemo,useState,type DragEvent} from "react";
+import {useMemo,useState,type DragEvent,type FormEvent} from "react";
 import {Columns3,Grid2X2,Plus,Search,Table2,Trash2,X} from "lucide-react";
 
 export type CollectionFieldType="text"|"number"|"date"|"checkbox"|"select";
@@ -66,7 +66,7 @@ export function CollectionBlock({value,onChange}:Props){
   const view={id:crypto.randomUUID(),name:type==="table"?"Table":type==="gallery"?"Gallery":"Kanban",type};
   change({views:[...value.views,view],activeViewId:view.id});
  };
- const addField=(event:React.FormEvent<HTMLFormElement>)=>{
+ const addField=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
   const name=fieldName.trim();
   if(!name||value.fields.length>=21)return;
@@ -109,7 +109,7 @@ export function CollectionBlock({value,onChange}:Props){
    </div>
   </header>
   <div className="collection-views" role="tablist" aria-label="Collection views">
-   {views.map(view=><button type="button" role="tab" aria-selected={activeView.id===view.id} className={"collection-view-tab"+(activeView.id===view.id?" is-active":"")} key={view.id} onClick={()=>change({activeViewId:view.id})}>{view.type==="table"?<Table2 size={14}/>:view.type==="gallery"?<Grid2X2 size={14}/>:<Columns3 size={14}/>}<input aria-label={"Rename "+view.name+" view"} value={view.name} onChange={event=>updateView(view.id,{name:event.target.value})}/></button>)}
+   {views.map(view=><div className="collection-view-tab-wrap" key={view.id}><button type="button" role="tab" aria-selected={activeView.id===view.id} className={"collection-view-tab"+(activeView.id===view.id?" is-active":"")} onClick={()=>change({activeViewId:view.id})}>{view.type==="table"?<Table2 size={14}/>:view.type==="gallery"?<Grid2X2 size={14}/>:<Columns3 size={14}/>}<span>{view.name}</span></button><input className="collection-view-rename" aria-label={"Rename "+view.name+" view"} value={view.name} onChange={event=>updateView(view.id,{name:event.target.value})}/></div>)}
    <div className="collection-add-view">
     <button type="button" onClick={()=>addView("table")} title="Add table view"><Plus size={13}/> Table</button>
     <button type="button" onClick={()=>addView("gallery")} title="Add gallery view"><Plus size={13}/> Gallery</button>

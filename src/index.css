@@ -2641,3 +2641,9 @@ body[data-oc-theme="dark"] .notification-popover .notice-row:hover { background:
 .dark-mode .collection-cell-input:focus,.dark-mode .collection-cell-select:focus{background:var(--surface,#242424)}
 .dark-mode .collection-search,.dark-mode .collection-add-field input,.dark-mode .collection-add-field select,.dark-mode .collection-property-toolbar select{background:var(--surface,#242424);color:var(--text,#f2f2f2);border-color:var(--line-strong,#444)}
 @media(max-width:680px){.collection-block-heading{align-items:flex-start;flex-direction:column}.collection-heading-actions,.collection-search{width:100%}.collection-search input{flex:1}.collection-add-view button{font-size:10px;padding-inline:5px}.collection-add-field{flex-wrap:wrap}.collection-add-field input{flex-basis:100%}}
+
+.collection-view-tab-wrap{display:inline-flex;align-items:center;gap:4px;padding:0 5px;border-bottom:2px solid transparent;white-space:nowrap}
+.collection-view-tab-wrap:has(.collection-view-tab.is-active){border-bottom-color:var(--oc-primary,#668fbd)}
+.collection-view-tab-wrap .collection-view-tab{border:0;padding:8px 3px}
+.collection-view-rename{width:54px;min-width:28px;max-width:84px;border:0;background:transparent;color:var(--text-secondary,#626262);font-size:10px;outline:0}
+.collection-view-rename:focus{border-bottom:1px solid var(--oc-primary,#668fbd);color:var(--text,#202020)}
