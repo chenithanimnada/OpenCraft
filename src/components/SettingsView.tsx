@@ -1,5 +1,6 @@
 import type {CSSProperties, ReactNode} from "react";
-import {Bell, Check, ChevronRight, FileText, Globe, Info, Palette, Plug, Settings2, Sparkles, Users, UserRound, type LucideIcon} from "lucide-react";
+import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
+import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 
 export type SettingsTab =
   | "Appearance & Sound"
@@ -37,6 +38,13 @@ type Props = {
   onOpenTemplates: () => void;
   onOpenTags: () => void;
   onOpenInvite: () => void;
+  templateDocs: {id:string;title:string;emoji:string}[];
+  onCreateTemplate: () => void;
+  onOpenTemplate: (id:string) => void;
+  onUseTemplate: (id:string) => void;
+  onDuplicateTemplate: (id:string) => void;
+  onMoveTemplate: (id:string) => void;
+  onDeleteTemplate: (id:string) => void;
 };
 
 const accents: Accent[] = [
@@ -77,7 +85,8 @@ export function SettingsView(props:Props) {
   const {
     tab,onTabChange,themeMode,onThemeChange,accentColor,onAccentChange,
     inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,
-    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite
+    authUser,onOpenProfile,onOpenConnections,onOpenTemplates,onOpenTags,onOpenInvite,
+    templateDocs,onCreateTemplate,onOpenTemplate,onUseTemplate,onDuplicateTemplate,onMoveTemplate,onDeleteTemplate
   }=props;
   const displayName=authUser?.user_metadata?.full_name||authUser?.user_metadata?.name||authUser?.email?.split("@")[0]||"OpenCraft account";
   const provider=authUser?.app_metadata?.provider||"Google";
@@ -192,7 +201,34 @@ export function SettingsView(props:Props) {
 
         {tab==="Templates"&&<>
           <h2>Templates</h2>
-          <section className="craft-settings-section"><h3>Space Templates</h3><EmptyPage message="No templates in this space."/></section>
+          <section className="craft-settings-section">
+            <div className="craft-settings-section-header">
+              <h3>Space Templates</h3>
+              <button type="button" className="craft-settings-link" onClick={onCreateTemplate}><span>New Template</span></button>
+            </div>
+            {templateDocs.length===0?<EmptyPage message="No custom templates yet."/>:
+              <div className="craft-settings-template-list">
+                {templateDocs.map(template=><div className="craft-settings-template-row" key={template.id}>
+                  <span className="craft-settings-template-icon">{template.emoji}</span>
+                  <button type="button" className="craft-settings-template-name" onClick={()=>onOpenTemplate(template.id)}>{template.title}</button>
+                  <button type="button" className="craft-settings-template-use" onClick={()=>onUseTemplate(template.id)}>Use</button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" className="craft-settings-template-more" aria-label={"More actions for "+template.title}><MoreHorizontal size={16}/></button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onSelect={()=>onOpenTemplate(template.id)}>Edit</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={()=>onUseTemplate(template.id)}>Use Template</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={()=>onDuplicateTemplate(template.id)}><Copy size={14}/> Duplicate</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={()=>onMoveTemplate(template.id)}>Move out of My Templates</DropdownMenuItem>
+                      <DropdownMenuSeparator/>
+                      <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={()=>onDeleteTemplate(template.id)}><Trash2 size={14}/> Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>)}
+              </div>
+            }
+          </section>
         </>}
 
         {tab==="Published Content"&&<>
