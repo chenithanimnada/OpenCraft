@@ -102,7 +102,6 @@ export function CalendarView({tasks, onToggleTask, onAddTask, onCreateDailyNote}
     date.setDate(start.getDate() + index);
     return {date, key:dateKey(date), index};
   });
-  const today = dateKey(new Date());
   const rangeLabel = days[0].date.getMonth() === days[6].date.getMonth()
     ? `${new Intl.DateTimeFormat("en", {month:"long"}).format(days[0].date)} ${days[0].date.getDate()}–${days[6].date.getDate()}, ${days[6].date.getFullYear()}`
     : `${new Intl.DateTimeFormat("en", {month:"short", day:"numeric"}).format(days[0].date)} – ${new Intl.DateTimeFormat("en", {month:"short", day:"numeric", year:"numeric"}).format(days[6].date)}`;
