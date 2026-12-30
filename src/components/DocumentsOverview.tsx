@@ -1,4 +1,4 @@
-import {BookOpen,FilePlus2,Folder,FolderPlus,Grid2X2,LayoutGrid,List,Star} from "lucide-react";
+import {BookOpen,FileText,Folder,Grid2X2,LayoutGrid,List,Star} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
 
@@ -23,7 +23,7 @@ type Props = {
   onToggleFavorite:(id:string)=>void;
 };
 
-const tones=["lavender","peach","sage","butter","aqua","rose"];
+const tones=["paper"];
 
 function DocumentPreview({doc,tone}:{doc:OverviewDocument;tone:string}) {
   return (
@@ -54,14 +54,14 @@ export function DocumentsOverview({
           <h1>{pageTitle}</h1>
         </div>
         <div className="docs-create-actions">
-          <Button variant="outline" className="docs-create-button docs-create-primary" onClick={onCreateDocument}>
-            <FilePlus2 size={16}/> New
+          <Button variant="outline" className="docs-create-button" onClick={onCreateDocument}>
+            <FileText size={16}/> Document
           </Button>
-          <Button variant="outline" className="docs-create-button docs-create-icon" onClick={onCreateFolder} title="New folder" aria-label="New folder">
-            <FolderPlus size={16}/>
+          <Button variant="outline" className="docs-create-button" onClick={onCreateFolder}>
+            <Folder size={16}/> Folder
           </Button>
-          <Button variant="outline" className="docs-create-button docs-create-icon" onClick={onShowTemplates} title="Templates" aria-label="Templates">
-            <BookOpen size={16}/>
+          <Button variant="outline" className="docs-create-button" onClick={onShowTemplates}>
+            <BookOpen size={16}/> Templates
           </Button>
         </div>
       </div>
@@ -80,7 +80,7 @@ export function DocumentsOverview({
         <div className="docs-empty-state">
           <div className="docs-empty-icon"><Folder size={22}/></div>
           <h2>No documents yet</h2>
-          <Button onClick={onCreateDocument}><FilePlus2 size={15}/> New</Button>
+          <Button onClick={onCreateDocument}><FileText size={15}/> Create document</Button>
         </div>
       ):(
         <div className={"document-gallery document-gallery--"+view}>
