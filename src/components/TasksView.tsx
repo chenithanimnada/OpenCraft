@@ -1,5 +1,5 @@
-import {useMemo, useState} from "react";
-import {AlignLeft, CalendarDays, Check, List, MoreHorizontal, Plus, X} from "lucide-react";
+import {useMemo, useState, type FormEvent} from "react";
+import {AlignLeft, CalendarDays, List, MoreHorizontal, Plus, X} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
@@ -135,7 +135,7 @@ export function TasksView({tasks, onToggleTask, onAddTask}: Props) {
     setAddingTask(true);
   }
 
-  function submitTask(event: React.FormEvent<HTMLFormElement>) {
+  function submitTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = taskTitle.trim();
     if (!title) return;
