@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Connect to OpenCraft</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand"><div class="brand-mark">O</div><span>OpenCraft</span><span class="desktop-label">DESKTOP</span></div>
+    <section class="connect-card">
+      <div class="eyebrow">YOUR WORKSPACE · YOUR SERVER</div>
+      <h1>Connect to your OpenCraft.</h1>
+      <p class="intro">Choose the OpenCraft server you control. Your account, documents and tasks will stay with that server.</p>
+      <form id="connect-form">
+        <label for="server-url">OpenCraft server URL</label>
+        <input id="server-url" name="server-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://your-opencraft.example.com" required>
+        <div class="helper">Use the URL provided by your self-hosted OpenCraft setup.</div>
+        <button id="connect-button" type="submit">Connect to server <span aria-hidden="true">→</span></button>
+      </form>
+      <button id="demo-button" class="secondary-button" type="button">Use the OpenCraft demo server</button>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+    <section class="tips">
+      <div><b>One app, multiple servers</b><p>Use the app menu → Change server whenever you need to switch installations.</p></div>
+      <div><b>Sign in on your server</b><p>Your server decides which sign-in providers are available. Cloudflare hosts the web app; it is not a shared identity provider.</p></div>
+      <div><b>Windows voice typing</b><p>Focus a text field in the editor and press <kbd>Win</kbd> + <kbd>H</kbd>. Windows requires an internet connection and a microphone for voice typing.</p></div>
+    </section>
+    <footer>OpenCraft is open source. Self-host the web app and connect your clients to it.</footer>
+  </main>
+</body>
+</html>
