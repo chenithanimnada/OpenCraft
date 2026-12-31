@@ -6,15 +6,15 @@ Windows voice typing works inside a focused editor field: press **Win + H**. Tha
 
 ## Development
 
-From `apps/desktop/src-tauri`:
+From `apps/desktop`:
 
 ```powershell
-cargo install tauri-cli --version "^2" --locked
-cargo tauri dev
+npm install
+npm run tauri -- dev
 ```
 
 Build the Windows installers:
 
 ```powershell
-cargo tauri build
+npm run tauri -- build
 ```
