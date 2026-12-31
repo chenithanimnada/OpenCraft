@@ -1,0 +1,13 @@
+[package]
+name = "opencraft-desktop"
+version = "0.1.0"
+description = "OpenCraft desktop client"
+authors = ["OpenCraft contributors"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[dependencies]
+tauri = { version = "2" }
+url = "2"
