@@ -10,7 +10,7 @@ type TagSuggestion={blockId:string;start:number;end:number;query:string};
 type SlashSuggestion={blockId:string;query:string};
 type SlashCommand={key:string;label:string;description:string;type:BlockType;collectionType?:"table"|"gallery"|"kanban"};
 type FocusRequest={id:string;caret:number};
-type ExternalCommand={id:string;action:"insert"|"format";value:string};
+type ExternalCommand={id:string;action:"insert"|"format"|"insertText";value:string};
 type EditorProps={documentId:string;workspaceId:string|null;initialText:string;knownTags?:string[];onTextChange?:(documentId:string,text:string)=>void;externalCommand?:ExternalCommand|null;};
 const slashCommands:SlashCommand[]=[
  {key:"text",label:"Text",description:"Start a paragraph",type:"paragraph"},
@@ -68,7 +68,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  useEffect(()=>{
   if(!externalCommand||!loaded||lastCommandId.current===externalCommand.id)return;
   lastCommandId.current=externalCommand.id;
-  if(externalCommand.action==="insert")add(externalCommand.value as BlockType);else applyFormat(externalCommand.value);
+  if(externalCommand.action==="insert")add(externalCommand.value as BlockType);else if(externalCommand.action==="insertText"){const block=makeBlock("paragraph");block.text=externalCommand.value.trim();if(block.text){save([...blocks,block]);setFocusRequest({id:block.id,caret:block.text.length});setFocusedBlockId(block.id);}}else applyFormat(externalCommand.value);
  },[externalCommand,loaded]);
  useEffect(()=>{
   let active=true;
