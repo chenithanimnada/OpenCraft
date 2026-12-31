@@ -29,7 +29,7 @@ function validPublicUrl(value:string){
   return true;
  }catch{return false;}
 }
-async function runTool(name:string,args:any,props:Props,workspaceEnabled:boolean,currentEnabled:boolean){
+async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask">,workspaceEnabled:boolean,currentEnabled:boolean){
  if(name==="search_web"){
   const query=String(args.query||"").trim();if(!query)throw new Error("A search query is required.");
   const response=await fetch("https://s.jina.ai/"+encodeURIComponent(query),{headers:{Accept:"text/plain","X-Return-Format":"text"}});
@@ -155,7 +155,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
       const activity:ToolActivity={id:call.id,name,detail,status:"running"};
       toolEvents.push(activity);setActivities([...toolEvents]);
       try{
-       const result=await runTool(name,args,{documentTitle,documentText,documents,onCreateTask} as Props,workspaceEnabled,currentEnabled);
+       const result=await runTool(name,args,{documentTitle,documentText,documents,onCreateTask},workspaceEnabled,currentEnabled);
        const serialized=typeof result==="string"?result:JSON.stringify(result);
        transcript.push({role:"tool",tool_call_id:call.id,name,content:serialized.slice(0,19000)});
        activity.status="done";setActivities([...toolEvents]);
@@ -205,7 +205,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
     <small>Creating a task always asks for your confirmation. Web pages are read as untrusted content; no arbitrary scripts are executed.</small>
    </section>
    <div className="nim-assistant-messages agent-messages">
-    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>Your agent can do more than chat.</b><p>It can search the public web, open and read pages, compare sources, and work with your documents when you grant access.</p><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replaceAll("_"," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&index===messages.length-1&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</article>)}
+    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>Your agent can do more than chat.</b><p>It can search the public web, open and read pages, compare sources, and work with your documents when you grant access.</p><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&index===messages.length-1&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</article>)}
     {activities.some(item=>item.status==="running")&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Using tools…</div>}
     {busy&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Thinking…</div>}
    </div>
