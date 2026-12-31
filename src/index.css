@@ -3016,3 +3016,9 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .agent-activity svg{flex:none;margin-top:1px}
 .agent-activity svg:first-child{color:var(--accent-strong)}
 @media(max-width:520px){.agent-panel{width:100vw}.agent-tool-controls{padding:9px 13px}.agent-config{max-height:240px}}
+
+
+.agent-global-launch{position:fixed;right:22px;bottom:55px;z-index:80;display:flex;align-items:center;gap:7px;height:36px;padding:0 13px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--text);box-shadow:0 5px 22px rgba(0,0,0,.12);font-size:10px;font-weight:700}
+.agent-global-launch svg{color:var(--accent-strong)}
+.agent-global-launch:hover{transform:translateY(-1px);box-shadow:0 8px 25px rgba(0,0,0,.16)}
+@media(max-width:600px){.agent-global-launch{right:13px;bottom:52px}}
