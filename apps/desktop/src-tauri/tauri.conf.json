@@ -24,8 +24,14 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "shortDescription": "OpenCraft desktop workspace",
-    "category": "Productivity"
+    "category": "Productivity",
+    "icon": [
+      "icons/icon.ico"
+    ]
   }
 }
