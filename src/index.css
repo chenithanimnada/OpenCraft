@@ -2965,3 +2965,33 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 
 .voice-typing-hint{display:flex;align-items:center;gap:5px;margin:0 0 12px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text-secondary);font-size:10px}
 .voice-typing-hint kbd{padding:2px 5px;border:1px solid var(--line-strong);border-radius:4px;background:var(--workspace-bg);color:var(--text);font:600 9px ui-monospace,SFMono-Regular,Menlo,monospace}
+
+
+/* Global form contrast: keep typed text readable on both workspace themes. */
+.app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.app-shell textarea,
+.app-shell select {
+  color: var(--text) !important;
+  background-color: var(--surface) !important;
+  border-color: var(--line-strong);
+  caret-color: var(--text);
+}
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: var(--text-tertiary) !important;
+  opacity: 1;
+}
+.app-shell select option {
+  color: var(--text);
+  background: var(--surface);
+}
+.app-shell .document-paper .document-title,
+.app-shell .document-paper textarea[data-block-id] {
+  background-color: transparent !important;
+  color: inherit !important;
+  border-color: transparent;
+}
+.app-shell .document-paper .block-tools select {
+  background-color: transparent !important;
+  color: var(--text-secondary) !important;
+}
