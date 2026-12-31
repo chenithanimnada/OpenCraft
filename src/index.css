@@ -2995,3 +2995,24 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
   background-color: transparent !important;
   color: var(--text-secondary) !important;
 }
+
+
+/* Agentic BYOK assistant */
+.agent-panel{width:min(510px,100vw)}
+.agent-header-actions{display:flex;align-items:center;gap:7px}
+.agent-header-actions>button:first-child{height:27px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text-secondary);font-size:9px}
+.agent-config{max-height:280px;overflow:auto}
+.agent-settings-actions{display:flex;align-items:center;gap:9px;margin-top:8px}
+.agent-settings-actions button{height:28px;padding:0 10px;border:0;border-radius:6px;background:var(--text);color:var(--workspace-bg);font-size:9px;font-weight:650}
+.agent-settings-actions small{color:var(--text-tertiary);font-size:8px;line-height:1.4}
+.agent-tool-controls{flex:none;display:grid;gap:7px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.agent-tool-heading{display:flex;align-items:center;gap:6px;color:var(--text);font-size:10px}
+.agent-tool-heading>span{margin-left:auto;color:var(--text-tertiary);font-size:8px;font-weight:500}
+.agent-tool-controls>label{display:flex;align-items:center;gap:7px;color:var(--text-secondary);font-size:9px}
+.agent-tool-controls input{accent-color:var(--accent-strong)}
+.agent-tool-controls>small{color:var(--text-tertiary);font-size:8px;line-height:1.45}
+.agent-messages .nim-message>p a{color:var(--accent-strong);text-decoration:underline;overflow-wrap:anywhere}
+.agent-activity{display:flex;align-items:flex-start;gap:6px;margin-top:7px;padding-top:6px;border-top:1px solid var(--line);color:var(--text-tertiary);font-size:8px;line-height:1.4}
+.agent-activity svg{flex:none;margin-top:1px}
+.agent-activity svg:first-child{color:var(--accent-strong)}
+@media(max-width:520px){.agent-panel{width:100vw}.agent-tool-controls{padding:9px 13px}.agent-config{max-height:240px}}
