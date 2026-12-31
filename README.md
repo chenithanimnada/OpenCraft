@@ -44,3 +44,16 @@ Cloudflare Workers Builds is configured to deploy only the `main` branch. Previe
 OpenCraft is MIT licensed.
 
 Email invitations use the Cloudflare Worker `/api/send-invite` endpoint. Configure `RESEND_API_KEY` and `MAIL_FROM` as Worker secrets/vars to activate delivery. Until configured, the app offers a secure copyable invite link.
+
+## BYOK agent
+
+OpenCraft's document assistant includes an agent mode with OpenAI-compatible tool calling. NVIDIA NIM is the default endpoint; users can supply their own API key, model ID and compatible endpoint in the web app.
+
+- Public web research uses Jina Search and Jina Reader. Search and page-reading tools are enabled by default and do not require a second search API key.
+- The agent can search and read documents in the loaded workspace only when the user enables workspace tools. Reading the current document has its own separate opt-in.
+- Task creation requires a browser confirmation before a task is added.
+- The agent can make up to six model/tool rounds and twelve tool executions per request.
+- API keys are stored in browser session storage by default; users can opt in to local device storage. Keys are sent directly to the configured model endpoint, not to the OpenCraft backend.
+- Web access is for public-page research. It does not sign into websites, access private browser sessions, execute arbitrary website scripts, or bypass paywalls. Provider support for function calling and browser CORS is required.
+
+The Jina Search/Reader services are third-party services. Queries and requested public URLs are sent to those services to perform the user's requested research.
