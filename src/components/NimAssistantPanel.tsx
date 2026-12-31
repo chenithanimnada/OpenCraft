@@ -42,7 +42,7 @@ export function NimAssistantPanel({documentTitle,documentText,onClose,onInsert}:
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload?.error?.message||payload?.message||("Model list returned HTTP "+response.status));
    const raw=Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.models)?payload.models:[];
-   const list:Model[]=raw.map((item:any)=>({id:String(item.id||item.name||""),name:item.name?String(item.name):undefined})).filter(item=>item.id);
+   const list:Model[]=raw.map((item:any)=>({id:String(item.id||item.name||""),name:item.name?String(item.name):undefined})).filter((item:Model)=>!!item.id);
    setModels(list);
    if(!model&&list.length)setModel(list[0].id);
    setStatus(list.length?list.length+" models loaded.":"Connected, but no models were listed. Enter a model ID manually.");
