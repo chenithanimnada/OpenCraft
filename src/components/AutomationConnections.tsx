@@ -61,35 +61,35 @@ export function AutomationConnections(){
   const remove=(id:string)=>persist(items.filter(item=>item.id!==id));
 
   return <section className="automation-connections">
-    <div className="automation-heading"><div><h2>Connect apps and automations</h2><p>No coding needed. Choose what you want to happen, then follow the guided steps.</p></div><button type="button" onClick={()=>begin()}><Plus size={14}/> Connect an app</button></div>
+    <div className="automation-heading"><h2>Automations</h2><button type="button" onClick={()=>begin()}><Plus size={14}/> Connect app</button></div>
 
     <div className="automation-goal-grid">{goals.map(item=><button type="button" key={item.id} onClick={()=>begin(item.id)}><span className={"automation-goal-icon goal-"+item.id}>{item.id==="custom"?<Webhook size={16}/>:<span>{item.id==="whatsapp"?"◉":item.id==="discord"?"◈":item.id==="telegram"?"➤":item.id==="slack"?"#":"✉"}</span>}</span><b>{item.name}</b><small>{item.detail}</small><ArrowRight size={13}/></button>)}</div>
 
     {items.length>0&&<div className="automation-saved-section"><div className="automation-saved-heading"><b>Your connections</b><small>{items.length} saved</small></div><div className="automation-saved-list">{items.map(item=><article key={item.id}><span className="automation-webhook-icon"><Webhook size={16}/></span><div><b>{item.name}</b><small>{providerName(item.provider)} · {goalName(item.goal??"custom")}</small></div><span className="automation-connected-state"><Check size={12}/> Saved</span><button type="button" disabled={!!busy} onClick={()=>void test(item)} title="Send test signal">{busy===item.id?<span className="automation-spinner"/>:<Send size={14}/>}</button><button type="button" onClick={()=>remove(item.id)} title="Remove connection"><Trash2 size={14}/></button></article>)}</div></div>}
 
     {showForm&&<div className="automation-wizard" role="region" aria-label="Connect an app">
-      <div className="automation-wizard-heading"><div><span>GUIDED SETUP · STEP 1 OF 3</span><h3>What do you want to connect?</h3></div><button type="button" onClick={()=>setShowForm(false)} aria-label="Close setup">×</button></div>
+      <div className="automation-wizard-heading"><div><span>STEP 1 OF 3</span><h3>Choose an app</h3></div><button type="button" onClick={()=>setShowForm(false)} aria-label="Close setup">×</button></div>
       <div className="automation-wizard-goals">{goals.map(item=><button type="button" className={goal===item.id?"selected":""} key={item.id} onClick={()=>chooseGoal(item.id)}>{item.name}{goal===item.id&&<Check size={13}/>}</button>)}</div>
-      <div className="automation-wizard-heading next"><div><span>STEP 2 OF 3</span><h3>Choose your automation service</h3></div></div>
+      <div className="automation-wizard-heading next"><div><span>STEP 2 OF 3</span><h3>Choose a service</h3></div></div>
       <div className="automation-provider-grid">{providers.map(item=><button type="button" className={provider===item.id?"selected":""} key={item.id} onClick={()=>setProvider(item.id)}><b>{item.name}</b><small>{item.id==="zapier"?"Easiest to start":item.id==="make"?"Visual workflows":item.id==="n8n"?"Flexible and advanced":"For developers"}</small>{provider===item.id&&<Check size={13}/>}</button>)}</div>
-      <div className="automation-step-instructions"><div className="automation-wizard-heading next"><div><span>STEP 3 OF 3</span><h3>Follow these steps</h3></div></div>
+      <div className="automation-step-instructions"><div className="automation-wizard-heading next"><div><span>STEP 3 OF 3</span><h3>Set it up</h3></div></div>
         <ol>
-          {provider==="zapier"?<><li>Open Zapier and choose <b>Create → Zap</b>.</li><li>Add <b>Webhooks by Zapier</b> as the trigger, then choose <b>Catch Hook</b>.</li><li>Copy the webhook link Zapier gives you. Add your destination app as the next step and map the message field.</li></>:
-          provider==="make"?<><li>Open Make and create a <b>Scenario</b>.</li><li>Add <b>Webhooks → Custom webhook</b> and create a new webhook.</li><li>Copy its URL. Add the app you want to send to as the next module and map the message field.</li></>:
-          provider==="n8n"?<><li>Open n8n and create a <b>Workflow</b>.</li><li>Add a <b>Webhook</b> trigger and copy its Production URL.</li><li>Add the destination app node, map the message field, then activate your workflow.</li></>:
-          <><li>Prepare an HTTPS address that accepts JSON using POST.</li><li>Make sure the endpoint is protected and ready to receive events from OpenCraft.</li><li>Paste the address below. This option assumes you know how to configure a webhook endpoint.</li></>}
+          {provider==="zapier"?<><li>In Zapier, create a <b>Zap</b>.</li><li>Set the trigger to <b>Webhooks by Zapier → Catch Hook</b>.</li><li>Copy the webhook URL. Add the app you want to send to, then map its message field.</li></>:
+          provider==="make"?<><li>In Make, create a <b>Scenario</b>.</li><li>Add <b>Webhooks → Custom webhook</b>.</li><li>Copy the URL. Add your destination app and map its message field.</li></>:
+          provider==="n8n"?<><li>In n8n, create a <b>Workflow</b>.</li><li>Add a <b>Webhook</b> trigger and copy the Production URL.</li><li>Add your destination app, map the message field and activate the workflow.</li></>:
+          <><li>Use an HTTPS endpoint that accepts JSON POST requests.</li><li>Secure the endpoint and allow OpenCraft events.</li><li>Paste its URL below.</li></>}
         </ol>
         {selectedProvider.url&&<a className="automation-provider-link" href={selectedProvider.url} target="_blank" rel="noreferrer">Open {selectedProvider.name} <ExternalLink size={12}/></a>}
       </div>
       <label className="automation-friendly-field"><span>Connection name <small>Optional</small></span><input value={name} onChange={event=>setName(event.target.value)} placeholder="For example, Team WhatsApp"/></label>
       <label className="automation-friendly-field"><span>{provider==="custom"?"HTTPS endpoint":"Paste the link from "+selectedProvider.name}</span><input type="url" value={url} onChange={event=>setUrl(event.target.value)} placeholder="https://…" autoComplete="url"/></label>
-      <p className="automation-wizard-security">Your link is saved in this browser on this device. Anyone who obtains a private webhook link may be able to trigger that workflow. Only paste a link from a service you trust.</p>
+      <p className="automation-wizard-security">Saved in this browser only. Treat the webhook URL like a password.</p>
       {error&&<p className="automation-error"><AlertCircle size={13}/>{error}</p>}
       <div className="automation-wizard-actions"><button type="button" className="automation-cancel" onClick={()=>setShowForm(false)}>Cancel</button><button type="button" className="automation-save" onClick={add}>Save connection <ArrowRight size={13}/></button></div>
     </div>}
 
     {message&&<p className="automation-success"><CheckCircle2 size={13}/>{message}</p>}
     {error&&!showForm&&<p className="automation-error"><AlertCircle size={13}/>{error}</p>}
-    <details className="automation-developer"><summary>Technical details (optional)</summary><p>OpenCraft sends HTTPS POST requests with a JSON payload containing source, event, timestamp and data. The Agent asks for confirmation before sending a webhook. A browser test request is a one-way signal; check the provider's own run history to confirm receipt. Permanent automation credentials are not stored by OpenCraft.</p><pre>{JSON.stringify({source:"OpenCraft",event:"agent.action",timestamp:"ISO-8601",data:{message:"Agent-provided event payload"}},null,2)}</pre></details>
+    <details className="automation-developer"><summary>Technical details (optional)</summary><p>OpenCraft sends a JSON POST. The Agent asks before sending. Check your provider’s run history to confirm delivery.</p><pre>{JSON.stringify({source:"OpenCraft",event:"agent.action",timestamp:"ISO-8601",data:{message:"Agent-provided event payload"}},null,2)}</pre></details>
   </section>;
 }
