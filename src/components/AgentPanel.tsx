@@ -382,7 +382,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
    if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser cannot access a microphone. Use a supported browser on HTTPS.");
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    liveStreamRef.current=stream;
-   const peer=new RTCPeerConnection();
+   const peer=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
    livePeerRef.current=peer;
    const channel=peer.createDataChannel("events");
    liveChannelRef.current=channel;
