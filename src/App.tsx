@@ -81,14 +81,15 @@ export default function App(){
  const workspaceTaskKey="oc-tasks:"+wid;
  const legacyOwnerKey="oc-tasks-legacy-owner";
  const legacyOwner=localStorage.getItem(legacyOwnerKey);
- const mayImportLegacy=!legacyOwner||legacyOwner===authUser.id;
+ const mayImportLegacy=!legacyOwner;
  const legacyTasks=mayImportLegacy?stored<Task[]>("oc-tasks",[]):[];
  let localDeletes:string[]=[];
  try{const value=JSON.parse(localStorage.getItem("oc-task-deletes:"+wid)||"[]");if(Array.isArray(value))localDeletes=value.filter((id:any)=>typeof id==="string");}catch{}
  pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...localDeletes])];
  const localTasks=stored<Task[]>(workspaceTaskKey,[]);
  const localById=new Map<string,Task>();
- [...localTasks,...legacyTasks].forEach(task=>{if(task&&typeof task.id==="string"&&typeof task.title==="string"&&!localById.has(task.id))localById.set(task.id,task);});
+ const importCandidates=databaseTasks.length?legacyTasks:[...localTasks,...legacyTasks];
+ importCandidates.forEach(task=>{if(task&&typeof task.id==="string"&&typeof task.title==="string"&&!localById.has(task.id))localById.set(task.id,task);});
  const databaseTasks=tasksResult.data.filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id));
  const databaseIds=new Set(databaseTasks.map((task:any)=>task.id));
  const missingLocalTasks=[...localById.values()].filter(task=>!databaseIds.has(task.id)&&!pendingTaskDeletesRef.current.includes(task.id));
@@ -102,7 +103,7 @@ export default function App(){
   if(error){setTaskSyncStatus("error");setTaskSyncError("Tasks marked for deletion are still waiting to sync: "+error.message);}
   else{pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
  }
- const allTaskRows=[...databaseTasks,...(!localImportError?toUpsert:[])];
+ const allTaskRows=[...databaseTasks,...toUpsert];
  const mappedTasks:Task[]=allTaskRows.map((task:any)=>{
   const scheduledDate=task.scheduled_at??task.dueDate??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
   return {id:task.id,title:task.title,done:!!(task.completed_at??task.done),date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??task.deadlineDate??undefined,reminderAt:task.reminder_at??task.reminderAt??undefined,repeatRule:task.repeat_rule??task.repeatRule??undefined,documentId:task.document_id??task.documentId??undefined};
@@ -111,7 +112,7 @@ export default function App(){
  try{localStorage.setItem(workspaceTaskKey,JSON.stringify(mappedTasks));}catch(error){console.warn("Workspace task cache update failed",error);}
  if(!localImportError&&!pendingTaskDeletesRef.current.length){
   setTaskSyncStatus("synced");setTaskSyncError("");
-  if(legacyTasks.length){try{localStorage.setItem(legacyOwnerKey,authUser.id);}catch{}}
+  try{localStorage.setItem(legacyOwnerKey,authUser.id+":"+wid);}catch{}
  }else if(!localImportError&&pendingTaskDeletesRef.current.length){setTaskSyncStatus("error");}
 }if(publishedResult.data)setPublishedPages(publishedResult.data.map((page:any)=>({id:page.id,documentId:page.document_id,title:page.title,slug:page.slug,isPublished:!!page.is_published,publishedAt:page.published_at})));else setPublishedPages([]);if(noticesResult.data)setNotices(noticesResult.data.map((n:any)=>({id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at})));if(prefsResult.data){setInAppEnabled(prefsResult.data.in_app_enabled);setBrowserEnabled(prefsResult.data.browser_enabled);setEmailEnabled(prefsResult.data.email_enabled);}})();return()=>{alive=false;};},[authUser,workspaceId]);
  useEffect(()=>{const client=supabase;if(!client||!authUser||!inAppEnabled)return;const channel=client.channel("opencraft-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+authUser.id},payload=>{const n=payload.new as any;setNotices(v=>[{id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at},...v]);if(browserEnabled&&"Notification" in window&&Notification.permission==="granted")new Notification(n.title,{body:n.body||"OpenCraft notification"});}).subscribe();return()=>{void client.removeChannel(channel);};},[authUser,inAppEnabled,browserEnabled]);
@@ -128,7 +129,11 @@ export default function App(){
      const {data,error}=await client.from("tasks").select("*").eq("workspace_id",wid).order("created_at",{ascending:false});
      if(!alive||version!==taskLocalVersionRef.current)return;
      if(error)throw error;
-     const mappedTasks:Task[]=(data??[]).map((task:any)=>{
+     let deletedIds:string[]=[];
+     try{const storedDeletes=JSON.parse(localStorage.getItem("oc-task-deletes:"+wid)||"[]");if(Array.isArray(storedDeletes))deletedIds=storedDeletes.filter((id:any)=>typeof id==="string");}catch{}
+     pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...deletedIds])];
+     if(pendingTaskDeletesRef.current.length){const {error:deleteError}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",pendingTaskDeletesRef.current);if(deleteError)throw deleteError;pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
+     const mappedTasks:Task[]=(data??[]).filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id)).map((task:any)=>{
       const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
       return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};
      });
