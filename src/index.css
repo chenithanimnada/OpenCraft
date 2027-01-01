@@ -3387,3 +3387,10 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .task-delete-button{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text-tertiary);cursor:pointer}
 .task-delete-button:hover,.task-delete-button:focus-visible{border-color:#e4b7b1;background:#fff1ef;color:#b33c31}
 @media(max-width:700px){.tasks-sync-message{align-items:flex-start;flex-direction:column}}
+
+/* Browser voice controls for the agent */
+.agent-voice-input{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text-secondary);font-size:11px;cursor:pointer}
+.agent-voice-input:hover,.agent-voice-input.active{border-color:#88a9cb;background:var(--surface-muted);color:var(--text)}
+.agent-voice-input:disabled{opacity:.45;cursor:not-allowed}
+.agent-voice-note{margin:2px 0 0 21px;color:var(--text-tertiary);font-size:10px;line-height:1.45}
+.agent-answer-actions button{display:inline-flex;align-items:center;gap:5px}
