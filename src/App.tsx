@@ -58,7 +58,10 @@ export default function App(){
  const [taskSyncStatus,setTaskSyncStatus]=useState<"local"|"saving"|"synced"|"error">("local");
  const [taskSyncError,setTaskSyncError]=useState("");
  const taskSyncQueueRef=useRef<Promise<void>>(Promise.resolve());
+ const taskRefreshQueueRef=useRef<Promise<void>>(Promise.resolve());
+ const taskLocalVersionRef=useRef(0);
  const pendingTaskDeletesRef=useRef<string[]>([]);
+ const [taskLiveStatus,setTaskLiveStatus]=useState<"connecting"|"connected"|"disconnected">("connecting");
  const persist=<T,>(key:string,value:T,fn:(v:T)=>void)=>{fn(value);localStorage.setItem(key,JSON.stringify(value))};
  const dark=themeMode==="system"?systemDark:themeMode==="dark";
  const toggleTheme=()=>{const next=dark?"light":"dark";setThemeMode(next);localStorage.setItem("oc-theme-mode",next)};
@@ -90,8 +93,55 @@ export default function App(){
  }
 }if(publishedResult.data)setPublishedPages(publishedResult.data.map((page:any)=>({id:page.id,documentId:page.document_id,title:page.title,slug:page.slug,isPublished:!!page.is_published,publishedAt:page.published_at})));else setPublishedPages([]);if(noticesResult.data)setNotices(noticesResult.data.map((n:any)=>({id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at})));if(prefsResult.data){setInAppEnabled(prefsResult.data.in_app_enabled);setBrowserEnabled(prefsResult.data.browser_enabled);setEmailEnabled(prefsResult.data.email_enabled);}})();return()=>{alive=false;};},[authUser,workspaceId]);
  useEffect(()=>{const client=supabase;if(!client||!authUser||!inAppEnabled)return;const channel=client.channel("opencraft-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+authUser.id},payload=>{const n=payload.new as any;setNotices(v=>[{id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at},...v]);if(browserEnabled&&"Notification" in window&&Notification.permission==="granted")new Notification(n.title,{body:n.body||"OpenCraft notification"});}).subscribe();return()=>{void client.removeChannel(channel);};},[authUser,inAppEnabled,browserEnabled]);
+ useEffect(()=>{
+  const client=supabase;
+  if(!client||!authUser||!workspaceId){setTaskLiveStatus("disconnected");return;}
+  const wid=workspaceId;
+  let alive=true;
+  const refreshTasks=()=>{
+   const refresh=taskRefreshQueueRef.current.catch(()=>undefined).then(async()=>{
+    await taskSyncQueueRef.current.catch(()=>undefined);
+    const version=taskLocalVersionRef.current;
+    const {data,error}=await client.from("tasks").select("*").eq("workspace_id",wid).order("created_at",{ascending:false});
+    if(!alive||version!==taskLocalVersionRef.current)return;
+    if(error){setTaskSyncStatus("error");setTaskSyncError("Live task refresh failed: "+error.message);return;}
+    const mappedTasks:Task[]=(data??[]).map((task:any)=>{
+     const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
+     return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};
+    });
+    setTasks(mappedTasks);
+    try{localStorage.setItem("oc-tasks:"+wid,JSON.stringify(mappedTasks));}
+    catch(storageError){console.error("Live task local cache update failed",storageError);}
+    setTaskSyncStatus("synced");setTaskSyncError("");
+   });
+   taskRefreshQueueRef.current=refresh;
+  };
+  const channel=client.channel("workspace:"+wid,{config:{private:true}})
+   .on("broadcast",{event:"task_changed"},(payload:any)=>{
+    const change=payload?.payload??payload;
+    if(change?.workspace_id!==wid)return;
+    refreshTasks();
+   })
+   .subscribe((status)=>{
+    if(!alive)return;
+    if(status==="SUBSCRIBED"){setTaskLiveStatus("connected");refreshTasks();}
+    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){setTaskLiveStatus("disconnected");}
+   });
+  const onFocus=()=>refreshTasks();
+  const onVisibility=()=>{if(document.visibilityState==="visible")refreshTasks();};
+  window.addEventListener("focus",onFocus);
+  document.addEventListener("visibilitychange",onVisibility);
+  return()=>{
+   alive=false;
+   window.removeEventListener("focus",onFocus);
+   document.removeEventListener("visibilitychange",onVisibility);
+   void client.removeChannel(channel);
+   setTaskLiveStatus("disconnected");
+  };
+ },[authUser,workspaceId]);
  const saveDocs=(v:Doc[])=>{persist(workspaceId?"oc-docs:"+workspaceId:"oc-docs",v,setDocs);if(supabase&&workspaceId){const rows=v.map(d=>({id:d.id,workspace_id:workspaceId,title:d.title,folder_id:d.folderId??null,icon:d.emoji,content:{text:content[d.id]??d.excerpt,is_template:!!d.isTemplate,...(d.dailyNoteDate?{daily_note_date:d.dailyNoteDate}:{}),...(d.style?{style:d.style}:{})},is_favorite:!!d.favorite,updated_by:authUser?.id,updated_at:new Date().toISOString()}));supabase.from("documents").upsert(rows).then(({error})=>{if(error)console.error("Document save failed",error);});}};
  const saveTasks=(v:Task[])=>{
+  taskLocalVersionRef.current+=1;
   const storageKey=workspaceId?"oc-tasks:"+workspaceId:"oc-tasks";
   const nextIds=new Set(v.map(task=>task.id));
   const removedIds=tasks.filter(task=>!nextIds.has(task.id)).map(task=>task.id);
@@ -345,7 +395,7 @@ const downloadFile=(value:string,filename:string,mime:string)=>{
  onCopyPublishedLink={slug=>navigator.clipboard.writeText(window.location.origin+"/p/"+encodeURIComponent(slug))}
 />
  :page==="Profile"?<section className="profile-view"><div className="page-heading"><div><h1>Profile</h1><p>Your personal account details.</p></div><Button variant="outline" onClick={()=>{setPage("Settings");setSettingsTab("Account Settings");}}>Account settings</Button></div><div className="profile-card"><div className="profile-card-header"><Avatar className="profile-large-avatar"><AvatarFallback>{profileInitials}</AvatarFallback></Avatar><div><h2>{displayName}</h2><p>{authUser?.email||"OpenCraft account"}</p></div></div><div className="profile-fields"><label>Display name<Input value={profileName} onChange={event=>{setProfileName(event.target.value);setProfileMessage("");}} placeholder="Your name"/></label><div className="profile-readonly-row"><span>Email address</span><b>{authUser?.email||"Not available"}</b></div><div className="profile-readonly-row"><span>Sign-in method</span><b>{authUser?.app_metadata?.provider==="google"?"Google":"Connected account"}</b></div><div className="profile-save-row"><Button onClick={saveProfile} disabled={profileSaving}>{profileSaving?"Saving…":"Save changes"}</Button><span role="status">{profileMessage}</span></div></div><div className="profile-card-footer"><Button variant="outline" onClick={()=>supabase?.auth.signOut()}><LogOut size={15}/> Sign out</Button></div></div></section>:<div className="empty-state"><Inbox size={28}/><b>{page}</b><span>This space is ready for the next part of OpenCraft.</span></div>}
- </div><footer className="statusbar"><span>● {taskSyncStatus==="error"?"Task sync needs attention":taskSyncStatus==="saving"?"Saving tasks…":taskSyncStatus==="synced"?"Workspace synced":workspaceId?"Workspace connection ready":"Local changes saved"}</span><span>OpenCraft　·　Early access</span></footer></main>
+ </div><footer className="statusbar"><span>● {taskSyncStatus==="error"?"Task sync needs attention":taskSyncStatus==="saving"?"Saving tasks…":taskSyncStatus==="synced"?"Workspace synced":workspaceId?"Workspace connection ready":"Local changes saved"}{workspaceId&&<small className="task-live-status">{taskLiveStatus==="connected"?" · Live task sync":taskLiveStatus==="connecting"?" · Connecting live sync":" · Live sync offline"}</small>}</span><span>OpenCraft　·　Early access</span></footer></main>
  {showInvite&&<InviteDialog workspaceId={workspaceId} onClose={()=>setShowInvite(false)}/>}{showNimAssistant&&<AgentPanel documentTitle={current?.title||""} documentText={current?(content[current.id]??current.tagText??current.excerpt??""):""} documents={docs.map(doc=>({id:doc.id,title:doc.title,text:content[doc.id]??doc.tagText??doc.excerpt??""}))} onClose={()=>setShowNimAssistant(false)} onInsert={current?value=>{setEditorCommand({id:crypto.randomUUID(),action:"insertText",value});setShowNimAssistant(false);}:undefined} onCreateTask={(title,dueDate)=>addTask(title,dueDate,current?.id)} onSaveNote={saveAgentNote} onCreateDocument={(title,text)=>saveAgentNote(title,text,false)}/>}{showQuickOpen&&<QuickOpen documents={docs.map(doc=>({id:doc.id,title:doc.title,folder:doc.folder,isTemplate:doc.isTemplate,dailyNoteDate:getDailyNoteDate(doc)}))} onNavigate={target=>{setPage(target);setSelectedFolder(null);setActive(null);setQuery("");setMobile(false);}} onOpenDocument={id=>{setPage("All Docs");setSelectedFolder(null);setActive(id);setMobile(false);}} onOpenToday={()=>createDailyNote(localDateKey(new Date()))} onClose={()=>setShowQuickOpen(false)}/>}{newDoc&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&closeNewDoc()}><div className="new-doc-modal"><div className="modal-top"><div className="modal-icon"><FileText size={19}/></div><button className="icon-button" onClick={closeNewDoc}><X size={17}/></button></div><h2>{newDocKind==="template"?"New Template":"Create a document"}</h2><p>{newDocKind==="template"?"Create a reusable document template.":"Give your next idea a place to live."}</p><Input autoFocus value={docName} onChange={e=>setDocName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&createDoc()} placeholder={newDocKind==="template"?"Template name":"Untitled document"}/><div className="modal-actions"><Button variant="ghost" onClick={closeNewDoc}>Cancel</Button><Button onClick={createDoc}>{newDocKind==="template"?"Create Template":"Create document"}</Button></div></div></div>}
  </div>
 }
