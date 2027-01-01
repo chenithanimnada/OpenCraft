@@ -70,9 +70,8 @@ async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"do
   const payload=args.payload&&typeof args.payload==="object"&&!Array.isArray(args.payload)?args.payload:{};
   const approved=window.confirm("Allow OpenCraft Agent to send an event to "+connection.name+"?\\n\\nEvent: "+event+"\\n\\nThis will trigger the connected automation.");
   if(!approved)return "The user declined. No webhook was sent.";
-  const response=await fetch(connection.hookUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:"OpenCraft",event,timestamp:new Date().toISOString(),data:payload})});
-  if(!response.ok)throw new Error("Webhook returned HTTP "+response.status);
-  return "Webhook event sent to "+connection.name+". HTTP "+response.status+".";
+  const response=await fetch(connection.hookUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({source:"OpenCraft",event,timestamp:new Date().toISOString(),data:payload})});
+  return "Webhook request submitted to "+connection.name+". Browser no-cors mode cannot verify whether the automation provider received it; check the provider run history.";
  }
  if(name==="create_task"){
   const title=String(args.title||"").trim();if(!title)throw new Error("Task title is required.");
