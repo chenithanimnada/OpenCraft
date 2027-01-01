@@ -4,6 +4,7 @@ export interface Env {
   SUPABASE_PUBLISHABLE_KEY: string;
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
+  JINA_API_KEY?: string;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -38,8 +39,10 @@ async function agentApi(request: Request): Promise<Response> {
     if (!query || query.length > 500) return json({ error: "Search query must be between 1 and 500 characters" }, 400);
     try {
       const upstream = await fetch("https://s.jina.ai/" + encodeURIComponent(query), {
-        headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: request.signal
+        headers: { Accept: "text/plain", "X-Return-Format": "text", ...(env.JINA_API_KEY ? { Authorization: `Bearer ${env.JINA_API_KEY}` } : {}) }, signal: request.signal
       });
+      if (upstream.status === 401 || upstream.status === 403) return json({ error: "Web service authentication failed. Configure or check the Worker JINA_API_KEY secret." }, 502);
+      if (!upstream.ok) return json({ error: `Web service returned HTTP ${upstream.status}. Try again later.` }, 502);
       return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     } catch { return json({ error: "The web-search service could not be reached. Try again shortly." }, 502); }
   }
@@ -49,7 +52,7 @@ async function agentApi(request: Request): Promise<Response> {
     if (!target) return json({ error: "Only public HTTPS web pages can be read" }, 400);
     try {
       const upstream = await fetch("https://r.jina.ai/" + target.href, {
-        headers: { Accept: "text/plain", "X-Return-Format": "markdown" }, signal: request.signal
+        headers: { Accept: "text/plain", "X-Return-Format": "markdown", ...(env.JINA_API_KEY ? { Authorization: `Bearer ${env.JINA_API_KEY}` } : {}) }, signal: request.signal
       });
       return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     } catch { return json({ error: "The page-reading service could not be reached. Try again shortly." }, 502); }
