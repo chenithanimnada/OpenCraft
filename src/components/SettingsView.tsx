@@ -340,7 +340,7 @@ export function SettingsView(props:Props) {
           <h2>Integrations</h2>
           <section className="craft-settings-section">
             <h3>Connected Services</h3>
-            <EmptyPage message="No external services connected."/>
+            <EmptyPage message="No external accounts are linked here. Connections contains manual handoffs and setup drafts, not live account integrations."/>
             <button type="button" className="craft-settings-link craft-settings-open-link" onClick={onOpenConnections}>Open Connections <ChevronRight size={14}/></button>
           </section>
         </>}

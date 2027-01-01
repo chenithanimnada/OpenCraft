@@ -141,10 +141,11 @@ export default function App(){
  }else if(!localImportError){
   setTaskSyncStatus("error");setTaskSyncError("Some task changes are still waiting to sync. Your local recovery copy has been kept; use Retry sync when the workspace is available.");
  }
-}if(publishedResult.data)setPublishedPages(publishedResult.data.map((page:any)=>({id:page.id,documentId:page.document_id,title:page.title,slug:page.slug,isPublished:!!page.is_published,publishedAt:page.published_at})));else setPublishedPages([]);if(noticesResult.data)setNotices(noticesResult.data.map((n:any)=>({id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at})));if(prefsResult.data){setInAppEnabled(prefsResult.data.in_app_enabled);setBrowserEnabled(prefsResult.data.browser_enabled);setEmailEnabled(prefsResult.data.email_enabled);}})();return()=>{alive=false;};},[authUser,workspaceId]);
+}if(publishedResult.data)setPublishedPages(publishedResult.data.map((page:any)=>({id:page.id,documentId:page.document_id,title:page.title,slug:page.slug,isPublished:!!page.is_published,publishedAt:page.published_at})));else setPublishedPages([]);if(noticesResult.data){const remote=noticesResult.data.map((n:any)=>({id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at}));const local=stored<Notice[]>("oc-notices:"+workspaceId,[]).filter(item=>item.id.startsWith("local-reminder-"));const remoteIds=new Set(remote.map((item:Notice)=>item.id));setNotices([...local.filter(item=>!remoteIds.has(item.id)),...remote].slice(0,50));}if(prefsResult.data){setInAppEnabled(prefsResult.data.in_app_enabled);setBrowserEnabled(prefsResult.data.browser_enabled);setEmailEnabled(prefsResult.data.email_enabled);}})();return()=>{alive=false;};},[authUser,workspaceId]);
  useEffect(()=>{const client=supabase;if(!client||!authUser||!inAppEnabled)return;const channel=client.channel("opencraft-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+authUser.id},payload=>{const n=payload.new as any;setNotices(v=>{const next=[{id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at},...v.filter(item=>item.id!==n.id)].slice(0,50);try{localStorage.setItem(workspaceId?"oc-notices:"+workspaceId:"oc-notices",JSON.stringify(next));}catch{}return next;});if(browserEnabled&&"Notification" in window&&Notification.permission==="granted")new Notification(n.title,{body:n.body||"OpenCraft notification"});}).subscribe();return()=>{void client.removeChannel(channel);};},[authUser,workspaceId,inAppEnabled,browserEnabled]);
  useEffect(()=>{
   if(!inAppEnabled&&!browserEnabled)return;
+  if(authLoading||(authUser&&!workspaceId))return;
   const firedKey="oc-fired-reminders:"+(workspaceId||"local");
   const checkReminders=()=>{
    let fired:string[]=[];try{const saved=JSON.parse(localStorage.getItem(firedKey)||"[]");if(Array.isArray(saved))fired=saved.filter((value:any)=>typeof value==="string");}catch{}
@@ -153,11 +154,11 @@ export default function App(){
     fired=[...fired,reminderKey].slice(-250);try{localStorage.setItem(firedKey,JSON.stringify(fired));}catch{}
     const title="Task reminder",detail=task.title;
     if(inAppEnabled)setNotices(current=>{const next=[{id:"local-reminder-"+reminderKey,title,detail,read:false},...current.filter(item=>item.id!=="local-reminder-"+reminderKey)].slice(0,50);try{localStorage.setItem(workspaceId?"oc-notices:"+workspaceId:"oc-notices",JSON.stringify(next));}catch{}return next;});
-    if(browserEnabled&&"Notification" in window&&Notification.permission==="granted"){try{new Notification(title,{body:detail,tag:reminderKey});}catch(error){console.warn("Desktop reminder could not be shown",error);}}
+    if(browserEnabled&&"Notification" in window&&Notification.permission==="granted"){try{if("serviceWorker" in navigator){void navigator.serviceWorker.ready.then(registration=>registration.showNotification(title,{body:detail,tag:reminderKey})).catch(()=>new Notification(title,{body:detail,tag:reminderKey}));}else new Notification(title,{body:detail,tag:reminderKey});}catch(error){console.warn("Desktop reminder could not be shown",error);}}
    }
   };
   checkReminders();const timer=window.setInterval(checkReminders,30000);return()=>window.clearInterval(timer);
- },[tasks,inAppEnabled,browserEnabled,workspaceId]);
+ },[tasks,inAppEnabled,browserEnabled,workspaceId,authUser,authLoading]);
  useEffect(()=>{
   const client=supabase;
   if(!client||!authUser||!workspaceId){setTaskLiveStatus("disconnected");return;}
@@ -270,7 +271,7 @@ export default function App(){
   });
   taskSyncQueueRef.current=sync;
  };
- const saveNotices=(v:Notice[])=>{persist("oc-notices",v,setNotices);const client=supabase;if(client){v.forEach(n=>{if(n.id.length>10)client.from("notifications").update({read_at:n.read?new Date().toISOString():null}).eq("id",n.id).then(({error})=>{if(error)console.error("Notification update failed",error);});});}};
+ const saveNotices=(v:Notice[])=>{persist(workspaceId?"oc-notices:"+workspaceId:"oc-notices",v,setNotices);const client=supabase;if(client){v.forEach(n=>{if(n.id.length>10&&!n.id.startsWith("local-reminder-"))client.from("notifications").update({read_at:n.read?new Date().toISOString():null}).eq("id",n.id).then(({error})=>{if(error)console.error("Notification update failed",error);});});}};
  const sendEditorCommand=(action:"insert"|"format",value:string)=>setEditorCommand({id:crypto.randomUUID(),action,value});
  const current=docs.find(d=>d.id===active),unread=notices.filter(n=>!n.read).length;
  const currentSpace=spaces.find(space=>space.id===workspaceId);
