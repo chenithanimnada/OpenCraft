@@ -20,3 +20,26 @@
 .shared-with-me-view h1{margin:0;font-size:clamp(22px,3vw,30px)}
 .shared-with-me-view p{max-width:420px;margin:0;color:var(--muted-foreground,#717784)}
 @media(max-width:680px){.tasks-focused-detail{padding:13px}.calendar-task-entry{gap:8px}.shared-with-me-view{min-height:55vh;padding:20px}}
+
+/* Readability pass for core workspace surfaces. */
+.topbar-current-tab{font-size:13px;font-weight:650;text-align:left}
+.top-search{font-size:12px}
+.top-search input,.top-search span{font-size:12px}
+.home-date{font-size:12px}
+.home-task-preview{width:100%;min-height:38px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer}
+.home-task-preview b{font-size:13px}
+.home-section>header p,.home-section-link{font-size:12px}
+.craft-task-title{font-size:14px;line-height:1.5}
+.craft-task-date{font-size:12px}
+.calendar-task-entry{font-size:13px;line-height:1.4}
+.calendar-task-entry .calendar-task-title{font-size:13px;line-height:1.4}
+.calendar-task-deadline{font-size:11px}
+.tasks-focused-detail{border-color:var(--line-strong,#d8d0e1);background:var(--surface,#fff)}
+.calendar-task-entry .calendar-task-checkbox{border-color:var(--line-strong,#d8d0e1)}
+.shared-with-me-icon{background:var(--surface-muted,#f0f1f3)}
+@media(max-width:760px){
+ .topbar-current-tab{max-width:min(48vw,200px);font-size:12px}
+ .top-search span{display:none}
+ .home-view{width:100%;margin:22px auto 40px}
+ .home-content-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+}
