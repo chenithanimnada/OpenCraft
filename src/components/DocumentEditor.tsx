@@ -200,7 +200,7 @@ export function DocumentEditor({documentId,documentTitle="",workspaceId,initialT
 
  if(!loaded)return <div className="block-loading">Loading document blocks…</div>;
  return <div className="block-editor">
-  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{loadError||(saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device")}</span>{loadError?<button type="button" onClick={()=>setLoadRetry(value=>value+1)}>Retry loading</button>:saveStatus==="error"&&<button type="button" onClick={()=>{save(blocks);setRetryCount(value=>value+1);}}>Retry save</button>}}</div>
+  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{loadError||(saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device")}</span>{loadError?<button type="button" onClick={()=>setLoadRetry(value=>value+1)}>Retry loading</button>:saveStatus==="error"&&<button type="button" onClick={()=>{save(blocks);setRetryCount(value=>value+1);}}>Retry save</button>}</div>
   <div className="block-ai-toolbar"><span><Sparkles size={14}/> AI tools</span>{(["Write","Refine","Shorten","Elaborate","Summarize","Continue"] as const).map(mode=><button type="button" key={mode} onClick={()=>openAiWriter(mode)}>{mode}</button>)}</div>
   {blocks.map((block,index)=>{
    const options=slashSuggestion?.blockId===block.id?slashOptions(slashSuggestion.query):[];
