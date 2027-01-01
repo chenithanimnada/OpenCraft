@@ -165,7 +165,7 @@ export function AISettingsPanel(){
     <div className="ai-sharing-row"><span>Brain → document Writer / Refiner</span><b className="ai-sharing-ready">Shared automatically</b></div>
     <div className="ai-sharing-row"><span>Brain → Browser TTS</span><b className="ai-sharing-ready">No key required</b></div>
     <div className="ai-sharing-row"><span>Brain → Gemini API TTS</span><b>{canShareBrainKey?"Optional shared Gemini key":"Separate Google Gemini key"}</b></div>
-    <div className="ai-sharing-row"><span>Brain → Gemini Live</span><b>Separate OAuth / ADC</b></div>
+    <div className="ai-sharing-row"><span>Brain → Gemini Live</span><b>{canShareBrainKey?"Can reuse Gemini Brain key":"Separate Gemini API key"}</b></div>
    </div>
   </section>
  </div>;
