@@ -120,10 +120,12 @@ export default function App(){
  }).filter(task=>!pendingTaskDeletesRef.current.includes(task.id));
  setTasks(mappedTasks);
  try{localStorage.setItem(workspaceTaskKey,JSON.stringify(mappedTasks));}catch(error){console.warn("Workspace task cache update failed",error);}
- if(!localImportError&&!pendingTaskDeletesRef.current.length){
+ if(!localImportError&&!pendingTaskDeletesRef.current.length&&!pendingTaskUpsertsRef.current.length){
   setTaskSyncStatus("synced");setTaskSyncError("");
   try{localStorage.setItem(legacyOwnerKey,authUser.id+":"+wid);}catch{}
- }else if(!localImportError&&pendingTaskDeletesRef.current.length){setTaskSyncStatus("error");}
+ }else if(!localImportError){
+  setTaskSyncStatus("error");setTaskSyncError("Some task changes are still waiting to sync. Your local recovery copy has been kept; use Retry sync when the workspace is available.");
+ }
 }if(publishedResult.data)setPublishedPages(publishedResult.data.map((page:any)=>({id:page.id,documentId:page.document_id,title:page.title,slug:page.slug,isPublished:!!page.is_published,publishedAt:page.published_at})));else setPublishedPages([]);if(noticesResult.data)setNotices(noticesResult.data.map((n:any)=>({id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at})));if(prefsResult.data){setInAppEnabled(prefsResult.data.in_app_enabled);setBrowserEnabled(prefsResult.data.browser_enabled);setEmailEnabled(prefsResult.data.email_enabled);}})();return()=>{alive=false;};},[authUser,workspaceId]);
  useEffect(()=>{const client=supabase;if(!client||!authUser||!inAppEnabled)return;const channel=client.channel("opencraft-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+authUser.id},payload=>{const n=payload.new as any;setNotices(v=>[{id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at},...v]);if(browserEnabled&&"Notification" in window&&Notification.permission==="granted")new Notification(n.title,{body:n.body||"OpenCraft notification"});}).subscribe();return()=>{void client.removeChannel(channel);};},[authUser,inAppEnabled,browserEnabled]);
  useEffect(()=>{
