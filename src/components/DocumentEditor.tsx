@@ -75,7 +75,7 @@ export function DocumentEditor({documentId,documentTitle="",workspaceId,initialT
  const runAiWriter=async()=>{
   const key=(()=>{try{return sessionStorage.getItem("oc-agent-api-key")||localStorage.getItem("oc-agent-api-key")||"";}catch{return "";}})();
   const model=(()=>{try{return localStorage.getItem("oc-agent-model")||"";}catch{return "";}})();
-  const endpoint=(()=>{try{return (localStorage.getItem("oc-agent-base-url")||"https://integrate.api.nvidia.com/v1").trim().replace(/\\/+$/,"");}catch{return "https://integrate.api.nvidia.com/v1";}})();
+  const endpoint=(()=>{try{return (localStorage.getItem("oc-agent-base-url")||"https://integrate.api.nvidia.com/v1").trim().replace(/\/+$/,"");}catch{return "https://integrate.api.nvidia.com/v1";}})();
   if(!key||!model){setAiError("Configure your Brain API key and model in AI & Voice settings first.");return;}
   const selection=selectedRangeRef.current;
   const selectedBlock=selection?blocks.find(block=>block.id===selection.blockId):undefined;
