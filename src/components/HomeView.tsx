@@ -12,11 +12,12 @@ type Props={
  onOpenToday:()=>void;
  onOpenTasks:()=>void;
  onOpenCalendar:()=>void;
+ onOpenTask:(id:string)=>void;
 };
 
 function localDateKey(date:Date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");}
 
-export function HomeView({name,documents,tasks,onOpenDocument,onCreateDocument,onOpenToday,onOpenTasks,onOpenCalendar}:Props){
+export function HomeView({name,documents,tasks,onOpenDocument,onCreateDocument,onOpenToday,onOpenTasks,onOpenCalendar,onOpenTask}:Props){
  const now=new Date();
  const todayKey=localDateKey(now);
  const greeting=now.getHours()<12?"Good morning":now.getHours()<18?"Good afternoon":"Good evening";
@@ -45,7 +46,7 @@ export function HomeView({name,documents,tasks,onOpenDocument,onCreateDocument,o
    <div className="home-side-sections">
     {starred.length>0&&<section className="home-section"><header><h2>Starred</h2><Star size={15}/></header><div className="home-mini-list">{starred.map(doc=><button type="button" key={doc.id} onClick={()=>onOpenDocument(doc.id)}><span>{doc.emoji||"📄"}</span><b>{doc.title}</b><ArrowRight size={13}/></button>)}</div></section>}
     <section className="home-section"><header><div><h2>Today’s tasks</h2><p>{todayTasks.length?todayTasks.length+" remaining":"Your day is clear"}</p></div><button type="button" className="home-section-link" onClick={onOpenTasks}>View all <ArrowRight size={13}/></button></header>
-     {todayTasks.length?<div className="home-mini-list">{todayTasks.map(task=><div className="home-task-preview" key={task.id}><span className="home-task-dot"/><b>{task.title}</b></div>)}</div>:<p className="home-empty">No tasks due today.</p>}
+     {todayTasks.length?<div className="home-mini-list">{todayTasks.map(task=><button type="button" className="home-task-preview" key={task.id} onClick={()=>onOpenTask(task.id)}><span className="home-task-dot"/><b>{task.title}</b></button>)}</div>:<p className="home-empty">No tasks due today.</p>}
     </section>
    </div>
   </div>

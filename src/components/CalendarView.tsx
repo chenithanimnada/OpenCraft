@@ -8,6 +8,7 @@ export type CalendarTask = {
   date: string;
   dueDate?: string;
   deadlineDate?: string;
+  calendarDate?: string;
 };
 export type CalendarNote = {
   id: string;
@@ -21,6 +22,7 @@ type Props = {
   onToggleTask: (id: string) => void;
   onAddTask: (title: string, dateKey: string) => void;
   onCreateDailyNote: (dateKey: string) => void;
+  onOpenTask: (id:string)=>void;
 };
 
 function dateKey(date: Date) {
@@ -41,7 +43,7 @@ function taskCalendarDate(task: CalendarTask, today: Date): string | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : dateKey(parsed);
 }
 
-function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, onAddTask, onCreateDailyNote}: {
+function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, onAddTask, onCreateDailyNote, onOpenTask}: {
   date: Date;
   tasks: CalendarTask[];
   notes: CalendarNote[];
@@ -50,6 +52,7 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
   onToggleTask: (id: string) => void;
   onAddTask: (title: string, dateKey: string) => void;
   onCreateDailyNote: (dateKey: string) => void;
+  onOpenTask:(id:string)=>void;
 }) {
   const [addingTask, setAddingTask] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
@@ -84,10 +87,12 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
       </div>
       <div className="calendar-date-content">
         {showTasks && tasks.map(task => (
-          <button type="button" className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id} onClick={() => onToggleTask(task.id)}>
-            <span className="calendar-task-checkbox">{task.done && <Check size={11}/>}</span>
-            <span className="calendar-task-title">{task.title}</span>{task.deadlineDate&&<small className="calendar-task-deadline">Deadline · {new Intl.DateTimeFormat("en",{month:"short",day:"numeric"}).format(new Date(task.deadlineDate+"T12:00:00"))}</small>}
-          </button>
+          <div className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id}>
+            <button type="button" className="calendar-task-checkbox" aria-label={task.done?"Mark task incomplete":"Mark task complete"} onClick={() => onToggleTask(task.id)}>{task.done && <Check size={11}/>}</button>
+            <button type="button" className="calendar-task-title" onClick={()=>onOpenTask(task.id)}>{task.title}</button>
+            {task.deadlineDate&&task.deadlineDate===key&&<small className="calendar-task-deadline">Deadline</small>}
+            {task.calendarDate===key&&<small className="calendar-task-deadline">Scheduled</small>}
+          </div>
         ))}
         {showDailyNotes && dayNotes.map(note => (
           <button type="button" className="calendar-note-entry" key={note.id} onClick={() => onCreateDailyNote(key)}>
@@ -110,7 +115,7 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
   );
 }
 
-export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCreateDailyNote}: Props) {
+export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCreateDailyNote, onOpenTask}: Props) {
   const [daysBefore, setDaysBefore] = useState(0);
   const [monthsShown, setMonthsShown] = useState(0);
   const [showDailyNotes, setShowDailyNotes] = useState(true);
@@ -150,10 +155,11 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           <div className="calendar-ongoing-label">Ongoing</div>
           <div className="calendar-ongoing-items">
             {ongoingTasks.map(task => (
-              <button type="button" className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id} onClick={() => onToggleTask(task.id)}>
-                <span className="calendar-task-checkbox">{task.done && <Check size={11}/>}</span>
-                <span className="calendar-task-title">{task.title}</span>{task.deadlineDate&&<small className="calendar-task-deadline">Deadline · {new Intl.DateTimeFormat("en",{month:"short",day:"numeric"}).format(new Date(task.deadlineDate+"T12:00:00"))}</small>}
-              </button>
+              <div className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id}>
+                <button type="button" className="calendar-task-checkbox" aria-label={task.done?"Mark task incomplete":"Mark task complete"} onClick={() => onToggleTask(task.id)}>{task.done && <Check size={11}/>}</button>
+                <button type="button" className="calendar-task-title" onClick={()=>onOpenTask(task.id)}>{task.title}</button>
+                {task.deadlineDate&&<small className="calendar-task-deadline">Deadline</small>}
+              </div>
             ))}
           </div>
         </section>
@@ -172,7 +178,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           return (
             <div key={key}>
               {monthStart && index > 0 && <div className="calendar-month-divider">{monthTitle}</div>}
-              <DayRow date={date} tasks={dayTasks} notes={dailyNotes} showTasks={showTasks} showDailyNotes={showDailyNotes} onToggleTask={onToggleTask} onAddTask={onAddTask} onCreateDailyNote={onCreateDailyNote}/>
+              <DayRow date={date} tasks={dayTasks} notes={dailyNotes} showTasks={showTasks} showDailyNotes={showDailyNotes} onToggleTask={onToggleTask} onAddTask={onAddTask} onCreateDailyNote={onCreateDailyNote} onOpenTask={onOpenTask}/>
             </div>
           );
         })}
