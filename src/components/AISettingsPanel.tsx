@@ -4,6 +4,7 @@ import {AlertCircle,CheckCircle2,KeyRound,LoaderCircle,Mic,RefreshCw,Save,Settin
 const DEFAULT_URL="https://integrate.api.nvidia.com/v1";
 const BRAIN_KEY="oc-agent-api-key",BRAIN_MODEL="oc-agent-model",BRAIN_BASE="oc-agent-base-url",BRAIN_REMEMBER="oc-agent-remember";
 const TTS_KEY="oc-ai-tts-api-key",TTS_REMEMBER="oc-ai-tts-remember",TTS_PROJECT="oc-ai-tts-project",TTS_LOCATION="oc-ai-tts-location",TTS_MODEL="oc-ai-tts-model",TTS_VOICE="oc-ai-tts-voice",TTS_STYLE="oc-ai-tts-style",TTS_ENGINE="oc-ai-tts-engine",AUTO_SPEAK="oc-ai-auto-speak";
+const LIVE_KEY="oc-ai-live-api-key",LIVE_REMEMBER="oc-ai-live-remember",LIVE_SOURCE="oc-ai-live-credential-source",LIVE_MODEL="oc-ai-live-model",LIVE_VOICE="oc-ai-live-voice",LIVE_LANGUAGE="oc-ai-live-language";
 function readStoredKey(key:string){try{return sessionStorage.getItem(key)||localStorage.getItem(key)||"";}catch{return "";}}
 function readText(key:string,fallback=""){try{return localStorage.getItem(key)||fallback;}catch{return fallback;}}
 function storeKey(key:string,value:string,remember:boolean){if(value){const target=remember?localStorage:sessionStorage;target.setItem(key,value);if(remember)sessionStorage.removeItem(key);else localStorage.removeItem(key);}else{sessionStorage.removeItem(key);localStorage.removeItem(key);}}
@@ -36,7 +37,13 @@ export function AISettingsPanel(){
  const [sharedBrainKey,setSharedBrainKey]=useState(()=>readText("oc-ai-tts-share-brain-key")==="true");
  const [ttsStatus,setTtsStatus]=useState("");
  const [testingTts,setTestingTts]=useState(false);
- const liveStatus="Live dialogue requires a Google Cloud OAuth/ADC session. A standard Gemini API key or NVIDIA key cannot authenticate the bidirectional Live WebSocket.";
+ const [liveKey,setLiveKey]=useState(()=>readStoredKey(LIVE_KEY));
+ const [liveRemember,setLiveRemember]=useState(()=>readText(LIVE_REMEMBER)==="true"&&!!readStoredKey(LIVE_KEY));
+ const [liveCredentialSource,setLiveCredentialSource]=useState(()=>readText(LIVE_SOURCE,"separate"));
+ const [liveModel,setLiveModel]=useState(()=>readText(LIVE_MODEL,"gemini-live-1"));
+ const [liveVoice,setLiveVoice]=useState(()=>readText(LIVE_VOICE,"Fola"));
+ const [liveLanguage,setLiveLanguage]=useState(()=>readText(LIVE_LANGUAGE,"en-US"));
+ const [liveStatus,setLiveStatus]=useState("");
  const [saving,setSaving]=useState(false);
  const normalizedEndpoint=brainEndpoint.trim().replace(/\/+$/,"");
  const canShareBrainKey=/generativelanguage\.googleapis\.com/i.test(normalizedEndpoint)&&/\/openai(?:\/|$)/i.test(normalizedEndpoint);
@@ -45,6 +52,8 @@ export function AISettingsPanel(){
    storeKey(BRAIN_KEY,brainKey.trim(),brainRemember);
    localStorage.setItem(BRAIN_BASE,normalizedEndpoint||DEFAULT_URL);localStorage.setItem(BRAIN_MODEL,brainModel.trim());localStorage.setItem(BRAIN_REMEMBER,brainRemember?"true":"false");
    storeKey(TTS_KEY,ttsKey.trim(),ttsRemember);localStorage.setItem(TTS_REMEMBER,ttsRemember?"true":"false");
+   storeKey(LIVE_KEY,liveCredentialSource==="separate"?liveKey.trim():"",liveRemember);localStorage.setItem(LIVE_REMEMBER,liveRemember?"true":"false");
+   localStorage.setItem(LIVE_SOURCE,liveCredentialSource);localStorage.setItem(LIVE_MODEL,liveModel);localStorage.setItem(LIVE_VOICE,liveVoice);localStorage.setItem(LIVE_LANGUAGE,liveLanguage.trim()||"en-US");
    localStorage.setItem(TTS_PROJECT,ttsProject.trim());localStorage.setItem(TTS_LOCATION,ttsLocation);localStorage.setItem(TTS_MODEL,ttsModel);localStorage.setItem(TTS_VOICE,ttsVoice);localStorage.setItem(TTS_STYLE,ttsStyle.trim());localStorage.setItem(TTS_ENGINE,ttsEngine);localStorage.setItem(AUTO_SPEAK,autoSpeak?"true":"false");localStorage.setItem("oc-ai-tts-share-brain-key",ttsEngine==="gemini-api"&&sharedBrainKey&&canShareBrainKey?"true":"false");
    setSaving(true);setBrainError("");setTtsStatus("AI configuration saved on this device.");setBrainStatus("Saved");window.setTimeout(()=>setSaving(false),450);
   }catch{setSaving(false);setBrainError("Could not save AI settings. Check browser storage permissions.");}
@@ -129,8 +138,26 @@ export function AISettingsPanel(){
    </div>
   </section>
   <section className="ai-config-card">
-   <header><span className="ai-config-icon live"><Mic size={17}/></span><div><h3>Live dialogue · Real-time voice</h3><p>Two-way streaming conversation with interruption support.</p></div><span className="ai-config-badge planned">Not connected</span></header>
-   <div className="ai-config-fields"><p className="ai-config-note">{liveStatus}</p><p className="ai-config-footnote">The current voice input is turn-based browser dictation plus spoken replies. It is not a full-duplex Live API session. A future Live connection needs a server-side Google Cloud OAuth/ADC flow; do not paste a long-lived service credential into the browser.</p><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/live-api" target="_blank" rel="noopener noreferrer">Gemini Live API authentication and session guide ↗</a></div>
+   <header><span className="ai-config-icon live"><Mic size={17}/></span><div><h3>Live dialogue · Real-time voice</h3><p>Talk naturally with interruption support over WebRTC.</p></div><span className="ai-config-badge ready">Configurable</span></header>
+   <div className="ai-config-fields">
+    <p className="ai-config-note">Live sessions use a short-lived, single-use token minted by the OpenCraft Worker. Your long-lived Gemini key stays on the server during token setup; the browser receives only the ephemeral session token and connects directly to Google over WebRTC. Microphone starts only when you press Start Live.</p>
+    <label>Credential source<select value={liveCredentialSource} onChange={event=>setLiveCredentialSource(event.target.value)}><option value="separate">Separate Live API key</option>{canShareBrainKey&&<option value="brain">Reuse Gemini Brain key</option>}{ttsEngine==="gemini-api"&&<option value="tts">Reuse Gemini TTS key</option>}</select></label>
+    {liveCredentialSource==="separate"&&<>
+     <label>Gemini API key<input type="password" autoComplete="off" value={liveKey} onChange={event=>setLiveKey(event.target.value)} placeholder="Google Gemini API key for Live"/></label>
+     <label className="ai-remember"><input type="checkbox" checked={liveRemember} onChange={event=>setLiveRemember(event.target.checked)}/> Remember Live key on this device</label>
+    </>}
+    {liveCredentialSource==="brain"&&<p className="ai-config-note">Uses the Brain key only when the Brain endpoint is Google’s OpenAI-compatible Gemini API. NVIDIA keys cannot authenticate to Live.</p>}
+    {liveCredentialSource==="tts"&&<p className="ai-config-note">Uses the separate Gemini TTS key. This option is unavailable for Vertex AI TTS credentials.</p>}
+    <div className="ai-config-grid">
+     <label>Live model<select value={liveModel} onChange={event=>setLiveModel(event.target.value)}><option value="gemini-live-1">Gemini Live 1 · natural conversation</option><option value="gemini-live-duplex-1">Gemini Live Duplex 1 · full duplex</option></select></label>
+     <label>Voice<select value={liveVoice} onChange={event=>setLiveVoice(event.target.value)}>{["Fola","Kore","Puck","Zephyr","Charon","Aoede","Fenrir","Leda","Orus"].map(voice=><option key={voice} value={voice}>{voice}</option>)}</select></label>
+    </div>
+    <label>Language (BCP-47)<input value={liveLanguage} onChange={event=>setLiveLanguage(event.target.value)} placeholder="en-US or si-LK"/></label>
+    <p className="ai-config-note">{liveModel==="gemini-live-duplex-1"?"Full-duplex mode can listen while speaking; Google currently optimizes this model for English, so other languages may be less reliable.":"Live 1 is designed for natural turn-based voice with barge-in and broad language support."} Both models require a paid-tier Gemini API key. Sessions use ephemeral credentials and stop when you end the call.</p>
+    <div className="ai-config-actions"><button type="button" onClick={save} disabled={saving}><Save size={14}/> Save Live settings</button>{liveStatus&&<span className="ai-feedback" role="status">{liveStatus}</span>}</div>
+    <p className="ai-config-footnote">No agent task/document/webhook tools are exposed during Live dialogue. This keeps live voice separate from consequential workspace actions.</p>
+    <a href="https://github.com/google-gemini/gemini-live-api-examples" target="_blank" rel="noopener noreferrer">Google Gemini Live WebRTC examples ↗</a>
+   </div>
   </section>
   <section className="ai-config-card ai-sharing-card">
    <header><span className="ai-config-icon"><KeyRound size={17}/></span><div><h3>Credential sharing</h3><p>One key can only be shared where the underlying API accepts the same credential.</p></div></header>
