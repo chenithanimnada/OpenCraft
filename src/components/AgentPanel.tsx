@@ -282,7 +282,26 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
  const ttsAudioUrlRef=useRef<string|null>(null);
  const [voiceListening,setVoiceListening]=useState(false);
  const recognitionRef=useRef<any>(null);
- useEffect(()=>()=>{try{recognitionRef.current?.stop();}catch{}if("speechSynthesis" in window)window.speechSynthesis.cancel();if(ttsAudioRef.current)ttsAudioRef.current.pause();if(ttsAudioUrlRef.current)URL.revokeObjectURL(ttsAudioUrlRef.current);},[]);
+ const [liveBusy,setLiveBusy]=useState(false);
+ const [liveActive,setLiveActive]=useState(false);
+ const [liveStatus,setLiveStatus]=useState("");
+ const [liveError,setLiveError]=useState("");
+ const [liveTranscript,setLiveTranscript]=useState<Array<{id:string;source:"user"|"model";text:string}>>([]);
+ const livePeerRef=useRef<RTCPeerConnection|null>(null);
+ const liveStreamRef=useRef<MediaStream|null>(null);
+ const liveChannelRef=useRef<RTCDataChannel|null>(null);
+ const liveAudioRef=useRef<HTMLAudioElement|null>(null);
+ const liveTranscriptMapRef=useRef<Map<string,{source:"user"|"model";text:string}>>(new Map());
+ const closeLiveResources=()=>{
+  try{liveChannelRef.current?.close();}catch{}
+  liveChannelRef.current=null;
+  try{livePeerRef.current?.close();}catch{}
+  livePeerRef.current=null;
+  liveStreamRef.current?.getTracks().forEach(track=>track.stop());
+  liveStreamRef.current=null;
+  if(liveAudioRef.current){liveAudioRef.current.pause();liveAudioRef.current.srcObject=null;}
+ };
+ useEffect(()=>()=>{try{recognitionRef.current?.stop();}catch{}closeLiveResources();if("speechSynthesis" in window)window.speechSynthesis.cancel();if(ttsAudioRef.current)ttsAudioRef.current.pause();if(ttsAudioUrlRef.current)URL.revokeObjectURL(ttsAudioUrlRef.current);},[]);
  useEffect(()=>{if(!activeChatId||messages.length===0)return;const firstUser=messages.find(item=>item.role==="user");const title=chatSessions.find(item=>item.id===activeChatId)?.title||(firstUser?.content||"New conversation").replace(/\s+/g," ").slice(0,48);const record:ChatSession={id:activeChatId,title,messages,apiHistory,updatedAt:Date.now()};const next=[record,...chatSessions.filter(item=>item.id!==activeChatId)].sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,50);setChatSessions(next);try{localStorage.setItem(CHAT_KEY,JSON.stringify(next));}catch{setError("Chat history could not be saved. Browser storage may be full.");}},[messages,apiHistory,activeChatId]);
 
  const stopSpeech=()=>{
@@ -328,6 +347,119 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
   utterance.onerror=()=>setSpeakingIndex(null);
   setSpeakingIndex(index);
   window.speechSynthesis.speak(utterance);
+ };
+ const stopLiveDialog=()=>{
+  try{if(liveChannelRef.current?.readyState==="open")liveChannelRef.current.send(JSON.stringify({event_type:"interaction.complete"}));}catch{}
+  closeLiveResources();
+  setLiveActive(false);setLiveBusy(false);setLiveStatus("Live session ended.");setStatus("");
+ };
+ const appendLiveCaption=(source:"user"|"model",text:string)=>{
+  const value=text.trim();if(!value)return;
+  setLiveTranscript(items=>[...items.slice(-7),{id:crypto.randomUUID(),source,text:value}]);
+ };
+ const startLiveDialog=async()=>{
+  if(liveActive||liveBusy)return;
+  const source=localStorage.getItem("oc-ai-live-credential-source")||"separate";
+  let apiKey="";
+  if(source==="brain"){
+   const endpoint=localStorage.getItem("oc-agent-base-url")||"";
+   const compatible=/generativelanguage\.googleapis\.com/i.test(endpoint)&&/\/openai(?:\/|$)/i.test(endpoint);
+   if(compatible)apiKey=readKey();
+  }else if(source==="tts")apiKey=readTtsKey();
+  else{
+   try{apiKey=sessionStorage.getItem("oc-ai-live-api-key")||localStorage.getItem("oc-ai-live-api-key")||"";}catch{}
+  }
+  if(!apiKey){setLiveError("Live needs a compatible Gemini API key. Configure the credential source in AI & Voice settings.");onOpenAiSettings();return;}
+  const model=localStorage.getItem("oc-ai-live-model")||"gemini-live-1";
+  const voice=localStorage.getItem("oc-ai-live-voice")||"Fola";
+  const language=localStorage.getItem("oc-ai-live-language")||"en-US";
+  setLiveBusy(true);setLiveError("");setLiveStatus("Creating a secure Live session…");setLiveTranscript([]);
+  liveTranscriptMapRef.current.clear();
+  try{
+   const tokenResponse=await fetch("/api/agent/live-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model,voice,language,systemInstruction:"You are OpenCraft Live, a natural, helpful voice assistant. Speak clearly and conversationally. Keep replies concise unless asked to elaborate. This is a read-only voice conversation: do not create or edit tasks, documents, settings, or automations. If the user asks you to act, explain that they must use the workspace UI or the separate text agent action flow."})});
+   const tokenPayload=await tokenResponse.json().catch(()=>({}));
+   if(!tokenResponse.ok)throw new Error(tokenPayload?.error?.message||(typeof tokenPayload?.error==="string"?tokenPayload.error:"")||tokenPayload?.message||("Live token service returned HTTP "+tokenResponse.status));
+   const interactionId=String(tokenPayload?.interactionId||"");
+   const authToken=String(tokenPayload?.authToken||"");
+   if(!interactionId||!authToken)throw new Error("The Live service did not return a valid interaction token.");
+   setLiveStatus("Waiting for microphone permission…");
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser cannot access a microphone. Use a supported browser on HTTPS.");
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   liveStreamRef.current=stream;
+   const peer=new RTCPeerConnection();
+   livePeerRef.current=peer;
+   const channel=peer.createDataChannel("events");
+   liveChannelRef.current=channel;
+   peer.ontrack=(event)=>{
+    if(liveAudioRef.current){
+     const remote=event.streams?.[0]||new MediaStream([event.track]);
+     liveAudioRef.current.srcObject=remote;
+     void liveAudioRef.current.play().catch(()=>setLiveStatus("Connected. Click the audio prompt if your browser blocks autoplay."));
+    }
+   };
+   peer.onconnectionstatechange=()=>{
+    if(peer.connectionState==="connected"){setLiveActive(true);setLiveBusy(false);setLiveStatus("Live · microphone connected. Speak naturally.");}
+    else if(peer.connectionState==="failed"){setLiveError("Live connection failed. Check your network and try again.");closeLiveResources();setLiveActive(false);setLiveBusy(false);}
+    else if(peer.connectionState==="disconnected"){setLiveStatus("Live connection interrupted. Reconnecting…");}
+    else if(peer.connectionState==="closed"){setLiveActive(false);setLiveBusy(false);}
+   };
+   channel.onopen=()=>setLiveStatus("Live · microphone connected. Speak naturally.");
+   channel.onmessage=(event)=>{
+    try{
+     const data=JSON.parse(String(event.data||"{}"));
+     const type=String(data.event_type||"");
+     if(type==="output.transcript.start"||type==="input.transcription.start"){
+      const id=String(data.transcript_id||crypto.randomUUID());
+      liveTranscriptMapRef.current.set(id,{source:type.startsWith("input.")?"user":"model",text:""});
+     }else if(type==="output.transcript.delta"||type==="input.transcription.delta"){
+      const id=String(data.transcript_id||"current");
+      const entry=liveTranscriptMapRef.current.get(id)||{source:type.startsWith("input.")?"user" as const:"model" as const,text:""};
+      entry.text+=String(data.delta||data.text||"");
+      liveTranscriptMapRef.current.set(id,entry);
+      setLiveTranscript(items=>{
+       const existing=items.findIndex(item=>item.id===id);
+       const row={id,source:entry.source,text:entry.text};
+       if(existing<0)return [...items.slice(-7),row];
+       return items.map((item,index)=>index===existing?row:item);
+      });
+     }else if(type==="output.transcript.stop"||type==="input.transcription.stop"){
+      const id=String(data.transcript_id||"current");
+      const entry=liveTranscriptMapRef.current.get(id);
+      if(entry&&entry.text.trim())appendLiveCaption(entry.source,entry.text);
+      liveTranscriptMapRef.current.delete(id);
+     }else if(type==="interaction.complete"){
+      setLiveStatus("Live session completed.");
+      closeLiveResources();setLiveActive(false);setLiveBusy(false);
+     }else if(type==="interaction.requires_reconnection"){
+      setLiveStatus("Live session needs a fresh connection. End this session and start again.");
+     }else if(type==="error"){
+      const message=data.error?.message||data.message||"Live interaction error";
+      setLiveError(String(message));
+     }
+    }catch{ /* Non-JSON data-channel messages are ignored. */ }
+   };
+   channel.onerror=()=>setLiveError("The Live event channel encountered an error.");
+   stream.getAudioTracks().forEach(track=>peer.addTrack(track,stream));
+   const offer=await peer.createOffer();
+   await peer.setLocalDescription(offer);
+   await new Promise<void>(resolve=>{
+    if(peer.iceGatheringState==="complete"){resolve();return;}
+    const finish=()=>{if(peer.iceGatheringState==="complete"){window.clearTimeout(timeout);peer.removeEventListener("icegatheringstatechange",finish);resolve();}};
+    const timeout=window.setTimeout(()=>{peer.removeEventListener("icegatheringstatechange",finish);resolve();},5000);
+    peer.addEventListener("icegatheringstatechange",finish);
+   });
+   setLiveStatus("Negotiating secure audio connection…");
+   const sdpResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions/"+encodeURIComponent(interactionId)+":webrtc?auth_token="+encodeURIComponent(authToken),{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({offer_sdp:peer.localDescription?.sdp||""})});
+   const answer=await sdpResponse.json().catch(()=>({}));
+   if(!sdpResponse.ok)throw new Error(answer?.error?.message||(typeof answer?.error==="string"?answer.error:"")||answer?.message||("Gemini WebRTC negotiation returned HTTP "+sdpResponse.status));
+   const answerSdp=String(answer?.answer_sdp||answer?.sdp||"");
+   if(!answerSdp)throw new Error("Gemini Live did not return an SDP answer.");
+   await peer.setRemoteDescription({type:"answer",sdp:answerSdp});
+   setLiveStatus("Connecting audio…");
+  }catch(error){
+   closeLiveResources();setLiveActive(false);setLiveBusy(false);
+   setLiveError(error instanceof Error?error.message:"Could not start Gemini Live. Check the Live key and browser microphone permission.");
+  }
  };
  const toggleMicrophone=()=>{
   if(voiceListening){try{recognitionRef.current?.stop();}catch{}return;}
