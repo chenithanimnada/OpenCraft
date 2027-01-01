@@ -4,7 +4,6 @@ export interface Env {
   SUPABASE_PUBLISHABLE_KEY: string;
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
-  JINA_API_KEY?: string;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -26,6 +25,20 @@ function publicHttpsUrl(value: string): URL | null {
   } catch { return null; }
 }
 
+function decodeEntities(value: string): string {
+  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, entity: string) => {
+    if (entity[0] !== "#") return named[entity.toLowerCase()] || all;
+    const n = entity[1]?.toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
+}
+function htmlText(html: string): string {
+  return decodeEntities(html.replace(/<(script|style|noscript|svg|nav|footer|header|form)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\/(p|div|li|h[1-6]|article|section|br)>|<br\s*\/?\s*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")).replace(/[ \t]+/g, " ").replace(/\n\s*\n/g, "\n").trim();
+}
+
 async function agentApi(request: Request): Promise<Response> {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!sameOrigin(request)) return json({ error: "Cross-origin requests are not allowed" }, 403);
@@ -38,24 +51,56 @@ async function agentApi(request: Request): Promise<Response> {
     const query = String(body.query || "").trim();
     if (!query || query.length > 500) return json({ error: "Search query must be between 1 and 500 characters" }, 400);
     try {
-      const upstream = await fetch("https://s.jina.ai/" + encodeURIComponent(query), {
-        headers: { Accept: "text/plain", "X-Return-Format": "text", ...(env.JINA_API_KEY ? { Authorization: `Bearer ${env.JINA_API_KEY}` } : {}) }, signal: request.signal
+      const upstream = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), {
+        headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (compatible; OpenCraft/1.0)" },
+        signal: request.signal
       });
-      if (upstream.status === 401 || upstream.status === 403) return json({ error: "Web service authentication failed. Configure or check the Worker JINA_API_KEY secret." }, 502);
-      if (!upstream.ok) return json({ error: `Web service returned HTTP ${upstream.status}. Try again later.` }, 502);
-      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-    } catch { return json({ error: "The web-search service could not be reached. Try again shortly." }, 502); }
+      if (!upstream.ok) return json({ error: "Search provider unavailable. Try again later." }, 502);
+      const html = await upstream.text();
+      if (/anomaly-modal|challenge-form|bots use duckduckgo/i.test(html)) return json({ error: "Search provider blocked this request. Try again later." }, 502);
+      const results: string[] = [];
+      const pattern = /<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+      for (const match of html.matchAll(pattern)) {
+        let href = decodeEntities(match[1]);
+        try {
+          const link = new URL(href, "https://duckduckgo.com");
+          href = link.searchParams.get("uddg") || link.href;
+          if (!publicHttpsUrl(href)) continue;
+        } catch { continue; }
+        results.push(htmlText(match[2]) + "\n" + href);
+        if (results.length >= 10) break;
+      }
+      if (!results.length) return json({ error: "No search results found, or search provider blocked the request." }, 502);
+      return new Response(results.join("\n\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    } catch { return json({ error: "Search provider could not be reached." }, 502); }
   }
 
   if (action === "read") {
-    const target = publicHttpsUrl(String(body.url || ""));
+    let target = publicHttpsUrl(String(body.url || ""));
     if (!target) return json({ error: "Only public HTTPS web pages can be read" }, 400);
     try {
-      const upstream = await fetch("https://r.jina.ai/" + target.href, {
-        headers: { Accept: "text/plain", "X-Return-Format": "markdown", ...(env.JINA_API_KEY ? { Authorization: `Bearer ${env.JINA_API_KEY}` } : {}) }, signal: request.signal
-      });
-      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-    } catch { return json({ error: "The page-reading service could not be reached. Try again shortly." }, 502); }
+      for (let i = 0; i < 5; i++) {
+        const upstream = await fetch(target.href, {
+          headers: { Accept: "text/html, text/plain", "User-Agent": "Mozilla/5.0 (compatible; OpenCraft/1.0)" },
+          redirect: "manual", signal: request.signal
+        });
+        if (upstream.status >= 300 && upstream.status < 400) {
+          const location = upstream.headers.get("Location");
+          if (!location) break;
+          target = publicHttpsUrl(new URL(location, target).href);
+          if (!target) return json({ error: "Redirect to a non-public URL was blocked" }, 400);
+          continue;
+        }
+        if (!upstream.ok) return json({ error: `Page returned HTTP ${upstream.status}` }, 502);
+        const type = upstream.headers.get("Content-Type") || "";
+        if (!/text\\/|application\\/xhtml/i.test(type)) return json({ error: "Page is not readable text" }, 400);
+        const html = await upstream.text();
+        const content = htmlText(html.slice(0, 1000000)).slice(0, 18000);
+        if (!content) return json({ error: "Page contains no readable text" }, 502);
+        return new Response(content, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+      }
+      return json({ error: "Too many redirects" }, 502);
+    } catch { return json({ error: "Page could not be reached." }, 502); }
   }
 
   if (action !== "models" && action !== "chat") return json({ error: "Unknown agent API action" }, 404);
