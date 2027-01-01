@@ -87,10 +87,10 @@ export default function App(){
  try{const value=JSON.parse(localStorage.getItem("oc-task-deletes:"+wid)||"[]");if(Array.isArray(value))localDeletes=value.filter((id:any)=>typeof id==="string");}catch{}
  pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...localDeletes])];
  const localTasks=stored<Task[]>(workspaceTaskKey,[]);
+ const databaseTasks=tasksResult.data.filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id));
  const localById=new Map<string,Task>();
  const importCandidates=databaseTasks.length?legacyTasks:[...localTasks,...legacyTasks];
  importCandidates.forEach(task=>{if(task&&typeof task.id==="string"&&typeof task.title==="string"&&!localById.has(task.id))localById.set(task.id,task);});
- const databaseTasks=tasksResult.data.filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id));
  const databaseIds=new Set(databaseTasks.map((task:any)=>task.id));
  const missingLocalTasks=[...localById.values()].filter(task=>!databaseIds.has(task.id)&&!pendingTaskDeletesRef.current.includes(task.id));
  const toUpsert=missingLocalTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null}));
