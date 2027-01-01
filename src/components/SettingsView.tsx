@@ -2,11 +2,12 @@ import {useEffect,useState,type FormEvent} from "react";
 import type {CSSProperties, ReactNode} from "react";
 import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Tag as TagIcon, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import {AISettingsPanel} from "@/components/AISettingsPanel";
 
 export type SettingsTab =
   | "Appearance & Sound"
   | "Notifications"
-  | "Assistant"
+  | "AI & Voice"
   | "Integrations"
   | "Advanced"
   | "My Spaces"
@@ -149,7 +150,7 @@ export function SettingsView(props:Props) {
   const preferenceItems:[SettingsTab,LucideIcon][]=[
     ["Appearance & Sound",Palette],
     ["Notifications",Bell],
-    ["Assistant",Sparkles],
+    ["AI & Voice",Sparkles],
     ["Integrations",Plug],
     ["Advanced",Settings2]
   ];
@@ -342,13 +343,7 @@ export function SettingsView(props:Props) {
           </section>
         </>}
 
-        {tab==="Assistant"&&<>
-          <h2>Assistant</h2>
-          <section className="craft-settings-section">
-            <h3>Preferences</h3>
-            <EmptyPage message="No assistant preferences yet."/>
-          </section>
-        </>}
+        {tab==="AI & Voice"&&<AISettingsPanel/>
 
         {tab==="Advanced"&&<>
           <h2>Advanced</h2>
