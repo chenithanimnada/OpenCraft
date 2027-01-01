@@ -132,8 +132,9 @@ export default function App(){
      let deletedIds:string[]=[];
      try{const storedDeletes=JSON.parse(localStorage.getItem("oc-task-deletes:"+wid)||"[]");if(Array.isArray(storedDeletes))deletedIds=storedDeletes.filter((id:any)=>typeof id==="string");}catch{}
      pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...deletedIds])];
+     const excludedIds=new Set(pendingTaskDeletesRef.current);
      if(pendingTaskDeletesRef.current.length){const {error:deleteError}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",pendingTaskDeletesRef.current);if(deleteError)throw deleteError;pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
-     const mappedTasks:Task[]=(data??[]).filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id)).map((task:any)=>{
+     const mappedTasks:Task[]=(data??[]).filter((task:any)=>!excludedIds.has(task.id)).map((task:any)=>{
       const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
       return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};
      });
