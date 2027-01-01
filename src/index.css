@@ -3394,3 +3394,5 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .agent-voice-input:disabled{opacity:.45;cursor:not-allowed}
 .agent-voice-note{margin:2px 0 0 21px;color:var(--text-tertiary);font-size:10px;line-height:1.45}
 .agent-answer-actions button{display:inline-flex;align-items:center;gap:5px}
+
+.task-live-status{color:var(--text-tertiary);font-size:11px;font-weight:400}
