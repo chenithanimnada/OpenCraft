@@ -47,15 +47,16 @@ export function AISettingsPanel(){
  const [saving,setSaving]=useState(false);
  const normalizedEndpoint=brainEndpoint.trim().replace(/\/+$/,"");
  const canShareBrainKey=/generativelanguage\.googleapis\.com/i.test(normalizedEndpoint)&&/\/openai(?:\/|$)/i.test(normalizedEndpoint);
+ const effectiveLiveSource=(liveCredentialSource==="brain"&&!canShareBrainKey)||(liveCredentialSource==="tts"&&ttsEngine!=="gemini-api")?"separate":liveCredentialSource;
  const save=()=>{
   try{
    storeKey(BRAIN_KEY,brainKey.trim(),brainRemember);
    localStorage.setItem(BRAIN_BASE,normalizedEndpoint||DEFAULT_URL);localStorage.setItem(BRAIN_MODEL,brainModel.trim());localStorage.setItem(BRAIN_REMEMBER,brainRemember?"true":"false");
    storeKey(TTS_KEY,ttsKey.trim(),ttsRemember);localStorage.setItem(TTS_REMEMBER,ttsRemember?"true":"false");
-   storeKey(LIVE_KEY,liveCredentialSource==="separate"?liveKey.trim():"",liveRemember);localStorage.setItem(LIVE_REMEMBER,liveRemember?"true":"false");
-   localStorage.setItem(LIVE_SOURCE,liveCredentialSource);localStorage.setItem(LIVE_MODEL,liveModel);localStorage.setItem(LIVE_VOICE,liveVoice);localStorage.setItem(LIVE_LANGUAGE,liveLanguage.trim()||"en-US");
+   storeKey(LIVE_KEY,effectiveLiveSource==="separate"?liveKey.trim():"",liveRemember);localStorage.setItem(LIVE_REMEMBER,liveRemember?"true":"false");
+   localStorage.setItem(LIVE_SOURCE,effectiveLiveSource);localStorage.setItem(LIVE_MODEL,liveModel);localStorage.setItem(LIVE_VOICE,liveVoice);localStorage.setItem(LIVE_LANGUAGE,liveLanguage.trim()||"en-US");
    localStorage.setItem(TTS_PROJECT,ttsProject.trim());localStorage.setItem(TTS_LOCATION,ttsLocation);localStorage.setItem(TTS_MODEL,ttsModel);localStorage.setItem(TTS_VOICE,ttsVoice);localStorage.setItem(TTS_STYLE,ttsStyle.trim());localStorage.setItem(TTS_ENGINE,ttsEngine);localStorage.setItem(AUTO_SPEAK,autoSpeak?"true":"false");localStorage.setItem("oc-ai-tts-share-brain-key",ttsEngine==="gemini-api"&&sharedBrainKey&&canShareBrainKey?"true":"false");
-   setSaving(true);setBrainError("");setTtsStatus("AI configuration saved on this device.");setBrainStatus("Saved");window.setTimeout(()=>setSaving(false),450);
+   setSaving(true);setBrainError("");setTtsStatus("AI configuration saved on this device.");setBrainStatus("Saved");setLiveStatus("Live settings saved on this device.");window.setTimeout(()=>setSaving(false),450);
   }catch{setSaving(false);setBrainError("Could not save AI settings. Check browser storage permissions.");}
  };
  const testBrain=async()=>{
@@ -141,13 +142,13 @@ export function AISettingsPanel(){
    <header><span className="ai-config-icon live"><Mic size={17}/></span><div><h3>Live dialogue · Real-time voice</h3><p>Talk naturally with interruption support over WebRTC.</p></div><span className="ai-config-badge ready">Configurable</span></header>
    <div className="ai-config-fields">
     <p className="ai-config-note">Live sessions use a short-lived, single-use token minted by the OpenCraft Worker. Your long-lived Gemini key stays on the server during token setup; the browser receives only the ephemeral session token and connects directly to Google over WebRTC. Microphone starts only when you press Start Live.</p>
-    <label>Credential source<select value={liveCredentialSource} onChange={event=>setLiveCredentialSource(event.target.value)}><option value="separate">Separate Live API key</option>{canShareBrainKey&&<option value="brain">Reuse Gemini Brain key</option>}{ttsEngine==="gemini-api"&&<option value="tts">Reuse Gemini TTS key</option>}</select></label>
-    {liveCredentialSource==="separate"&&<>
+    <label>Credential source<select value={effectiveLiveSource} onChange={event=>setLiveCredentialSource(event.target.value)}><option value="separate">Separate Live API key</option>{canShareBrainKey&&<option value="brain">Reuse Gemini Brain key</option>}{ttsEngine==="gemini-api"&&<option value="tts">Reuse Gemini TTS key</option>}</select></label>
+    {effectiveLiveSource==="separate"&&<>
      <label>Gemini API key<input type="password" autoComplete="off" value={liveKey} onChange={event=>setLiveKey(event.target.value)} placeholder="Google Gemini API key for Live"/></label>
      <label className="ai-remember"><input type="checkbox" checked={liveRemember} onChange={event=>setLiveRemember(event.target.checked)}/> Remember Live key on this device</label>
     </>}
-    {liveCredentialSource==="brain"&&<p className="ai-config-note">Uses the Brain key only when the Brain endpoint is Google’s OpenAI-compatible Gemini API. NVIDIA keys cannot authenticate to Live.</p>}
-    {liveCredentialSource==="tts"&&<p className="ai-config-note">Uses the separate Gemini TTS key. This option is unavailable for Vertex AI TTS credentials.</p>}
+    {effectiveLiveSource==="brain"&&<p className="ai-config-note">Uses the Brain key only when the Brain endpoint is Google’s OpenAI-compatible Gemini API. NVIDIA keys cannot authenticate to Live.</p>}
+    {effectiveLiveSource==="tts"&&<p className="ai-config-note">Uses the separate Gemini TTS key. This option is unavailable for Vertex AI TTS credentials.</p>}
     <div className="ai-config-grid">
      <label>Live model<select value={liveModel} onChange={event=>setLiveModel(event.target.value)}><option value="gemini-live-1">Gemini Live 1 · natural conversation</option><option value="gemini-live-duplex-1">Gemini Live Duplex 1 · full duplex</option></select></label>
      <label>Voice<select value={liveVoice} onChange={event=>setLiveVoice(event.target.value)}>{["Fola","Kore","Puck","Zephyr","Charon","Aoede","Fenrir","Leda","Orus"].map(voice=><option key={voice} value={voice}>{voice}</option>)}</select></label>
