@@ -3396,3 +3396,73 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .agent-answer-actions button{display:inline-flex;align-items:center;gap:5px}
 
 .task-live-status{color:var(--text-tertiary);font-size:11px;font-weight:400}
+
+/* Central AI & Voice settings */
+.ai-settings-page{display:grid;gap:16px;max-width:850px}
+.ai-settings-intro{display:flex;align-items:center;gap:13px;margin:0 0 2px}
+.ai-settings-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--accent-strong)}
+.ai-settings-intro h2{margin:0;color:var(--text);font-size:21px;font-weight:650;letter-spacing:-.3px}
+.ai-settings-intro p{margin:4px 0 0;color:var(--text-secondary);font-size:12px;line-height:1.55}
+.ai-config-card{overflow:hidden;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.ai-config-card>header{display:flex;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid var(--line)}
+.ai-config-card>header>div{min-width:0;flex:1}
+.ai-config-card>header h3{margin:0;color:var(--text);font-size:14px;font-weight:650}
+.ai-config-card>header p{margin:4px 0 0;color:var(--text-secondary);font-size:11px;line-height:1.45}
+.ai-config-icon{width:34px;height:34px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--workspace-bg);color:var(--text-secondary)}
+.ai-config-icon.brain{color:#668fbd}.ai-config-icon.voice{color:#458c79}.ai-config-icon.live{color:#9b7750}
+.ai-config-badge{flex:none;padding:4px 8px;border-radius:20px;background:var(--surface-muted);color:var(--text-tertiary);font-size:10px;font-weight:600}
+.ai-config-badge.ready{background:color-mix(in srgb,#3b9a70 10%,var(--surface));color:#32845f}
+.ai-config-badge.planned{background:color-mix(in srgb,#c08a45 11%,var(--surface));color:#9b713a}
+.ai-config-fields{display:grid;gap:12px;padding:16px 17px}
+.ai-config-fields>label{display:grid;gap:5px;color:var(--text-secondary);font-size:11px;font-weight:600}
+.ai-config-fields input:not([type=checkbox]),.ai-config-fields select{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:var(--workspace-bg);color:var(--text);font:inherit;font-size:13px;font-weight:400}
+.ai-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.ai-config-grid>label{min-width:0;display:grid;gap:5px;color:var(--text-secondary);font-size:11px;font-weight:600}
+.ai-remember{display:flex!important;align-items:center;gap:8px!important;color:var(--text-secondary)!important;font-size:11px!important;font-weight:450!important}
+.ai-remember input{width:15px;height:15px;accent-color:var(--accent-strong)}
+.ai-config-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ai-config-actions button,.ai-config-fields>button.secondary,.ai-config-fields>button:not(.secondary){min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid var(--line-strong);border-radius:7px;background:var(--text);color:var(--surface);font-size:11px;font-weight:600;cursor:pointer}
+.ai-config-actions button.secondary,.ai-config-fields>button.secondary{background:var(--surface);color:var(--text)}
+.ai-config-actions button:disabled,.ai-config-fields button:disabled{opacity:.5;cursor:not-allowed}
+.ai-config-footnote,.ai-config-note{margin:0;color:var(--text-tertiary);font-size:10px;line-height:1.55}
+.ai-config-note{padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--workspace-bg);color:var(--text-secondary)}
+.ai-config-feedback,.ai-feedback{display:flex;align-items:center;gap:7px;color:var(--text-secondary);font-size:11px;line-height:1.45}
+.ai-feedback.success{color:#32845f}.ai-feedback.error{color:#b44b44}
+.ai-sharing-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--text-secondary);font-size:11px}
+.ai-sharing-row:last-child{border-bottom:0}
+.ai-sharing-row b{color:var(--text);font-size:10px;font-weight:600;text-align:right}
+.ai-sharing-row .ai-sharing-ready{color:#32845f}
+.ai-spin{animation:ai-spin .9s linear infinite}
+@keyframes ai-spin{to{transform:rotate(360deg)}}
+
+/* Compact assistant sidebar header: configuration lives in Settings */
+.agent-config-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.agent-config-summary>span{min-width:0;display:grid;gap:3px}
+.agent-config-summary b{color:var(--text-secondary);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.agent-config-summary small{overflow:hidden;color:var(--text);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.agent-config-summary button{min-height:30px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:var(--workspace-bg);color:var(--text);font-size:11px;cursor:pointer}
+
+/* Document AI Writer: contextual quick actions and review before applying */
+.block-ai-toolbar{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:7px 0 10px;margin:0 0 4px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.block-ai-toolbar>span{display:inline-flex;align-items:center;gap:5px;flex:none;margin-right:3px;color:var(--text-secondary);font-size:11px;font-weight:650}
+.block-ai-toolbar>button{min-height:29px;flex:none;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text-secondary);font-size:11px;cursor:pointer}
+.block-ai-toolbar>button:hover{border-color:var(--line-strong);background:var(--surface-muted);color:var(--text)}
+.block-ai-backdrop{position:fixed;z-index:120;inset:0;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.42)}
+.block-ai-dialog{width:min(100%,680px);max-height:min(86vh,820px);display:flex;flex-direction:column;gap:13px;overflow:auto;padding:18px;border:1px solid var(--line-strong);border-radius:15px;background:var(--surface);color:var(--text);box-shadow:0 22px 70px rgba(0,0,0,.24)}
+.block-ai-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.block-ai-dialog>header>span{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.block-ai-dialog>header>span svg{color:var(--accent-strong)}
+.block-ai-dialog>header>button{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--text-secondary);cursor:pointer}
+.block-ai-modes{display:flex;flex-wrap:wrap;gap:6px}
+.block-ai-modes button{min-height:30px;padding:0 10px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--text-secondary);font-size:11px;cursor:pointer}
+.block-ai-modes button.selected{border-color:var(--accent-strong);background:color-mix(in srgb,var(--accent-strong) 10%,var(--surface));color:var(--text);font-weight:650}
+.block-ai-instruction,.block-ai-result-label{display:grid;gap:6px;color:var(--text-secondary);font-size:11px;font-weight:650}
+.block-ai-dialog textarea{width:100%;min-height:72px;padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--workspace-bg);color:var(--text);font:13px/1.55 inherit;resize:vertical}
+.block-ai-context,.block-ai-review{margin:0;color:var(--text-tertiary);font-size:10px;line-height:1.5}
+.block-ai-result-label textarea{min-height:190px}
+.block-ai-error{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0;padding:9px 10px;border:1px solid #d8aaa3;border-radius:7px;background:color-mix(in srgb,#cf6256 8%,var(--surface));color:#a13e36;font-size:11px;line-height:1.45}
+.block-ai-error button{padding:5px 8px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.block-ai-dialog>footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:3px}
+.block-ai-dialog>footer button{min-height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--line-strong);border-radius:7px;background:var(--text);color:var(--surface);font-size:11px;font-weight:600;cursor:pointer}
+.block-ai-dialog>footer button.secondary{background:var(--surface);color:var(--text)}
+@media(max-width:620px){.ai-config-grid{grid-template-columns:1fr}.ai-config-card>header{padding:13px}.ai-config-fields{padding:13px}.block-ai-dialog{padding:14px}.block-ai-dialog>footer{justify-content:stretch}.block-ai-dialog>footer button{flex:1}}
