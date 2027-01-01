@@ -166,28 +166,28 @@ export function ConnectionsView({documents}:Props) {
   };
 
   return <section className="connections-view">
-    <header className="connections-page-header"><h1>Connections</h1><p>Start with simple sharing. Advanced connections stay out of the way until you need them.</p></header>
+    <header className="connections-page-header"><h1>Connections</h1></header>
     <div className="connections-quick-grid">
       <article className="connections-quick-card">
         <div className="connections-quick-top"><span className="connections-quick-icon chatgpt"><Zap size={17}/></span><span className="connections-quick-status">No API key</span></div>
         <h2>Continue in ChatGPT</h2>
-        <p>Use your existing ChatGPT account. OpenCraft copies this page and opens ChatGPT for you to paste into a chat.</p>
+        <p>Copy a document into a ChatGPT chat.</p>
         <select aria-label="Choose a document for ChatGPT" value={selectedDocument?.id||""} onChange={event=>setSelectedDocumentId(event.target.value)} disabled={!documents.length}>
           {documents.length===0?<option value="">No documents available</option>:documents.map(doc=><option key={doc.id} value={doc.id}>{doc.title}</option>)}
         </select>
         <button type="button" className="connections-quick-action" onClick={()=>void continueInChatGPT()} disabled={!selectedDocument}>Continue in ChatGPT</button>
-        <small>Nothing is copied until you press the button. Chat history is not connected.</small>
+        
         <details className="connections-explainer"><summary>Why not sign in directly?</summary><p>OpenAI's open-source ChatGPT-plan flow uses a local callback. Remote hosted apps need OpenAI partner approval. This handoff works now without an API key.</p><a href="https://developers.openai.com/siwc" target="_blank" rel="noreferrer">OpenAI integration guide ↗</a></details>
       </article>
       <article className="connections-quick-card">
         <div className="connections-quick-top"><span className="connections-quick-icon whatsapp"><Activity size={17}/></span><span className="connections-quick-status">No API key</span></div>
         <h2>Share with WhatsApp</h2>
-        <p>Share a page to a WhatsApp chat. You choose the recipient and confirm the message in WhatsApp.</p>
+        <p>Open a prefilled WhatsApp message. Choose a chat and send it.</p>
         <select aria-label="Choose a document for WhatsApp" value={selectedDocument?.id||""} onChange={event=>setSelectedDocumentId(event.target.value)} disabled={!documents.length}>
           {documents.length===0?<option value="">No documents available</option>:documents.map(doc=><option key={doc.id} value={doc.id}>{doc.title}</option>)}
         </select>
         <button type="button" className="connections-quick-action whatsapp-action" onClick={shareDocumentToWhatsApp} disabled={!selectedDocument}>Share in WhatsApp</button>
-        <small>This is click-to-chat sharing, not an automated WhatsApp bot.</small>
+        
         <details className="connections-explainer"><summary>What about a WhatsApp bot?</summary><p>Two-way bot messaging needs Meta's WhatsApp Cloud API, a business phone number, a webhook and secure server-side tokens. Message charges may apply.</p><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/" target="_blank" rel="noreferrer">Meta WhatsApp Cloud API ↗</a></details>
       </article>
     </div>
