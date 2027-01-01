@@ -145,26 +145,32 @@ export default function App(){
      try{const storedUpserts=JSON.parse(localStorage.getItem("oc-task-upserts:"+wid)||"[]");if(Array.isArray(storedUpserts))pendingUpsertIds=storedUpserts.filter((id:any)=>typeof id==="string");}catch{}
      pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...deletedIds])];
      pendingTaskUpsertsRef.current=[...new Set([...pendingTaskUpsertsRef.current,...pendingUpsertIds])];
+     let refreshedRows:any[]=[...(data??[])];
      if(pendingTaskUpsertsRef.current.length){
       const localCache=stored<Task[]>("oc-tasks:"+wid,[]);
       const pendingSet=new Set(pendingTaskUpsertsRef.current);
       const cacheById=new Map(localCache.filter(task=>pendingSet.has(task.id)).map(task=>[task.id,task]));
       for(const id of pendingTaskDeletesRef.current)cacheById.delete(id);
       const retryRows=[...cacheById.values()].map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null,updated_at:new Date().toISOString()}));
+      const retryableIds=pendingTaskUpsertsRef.current.filter(id=>!pendingTaskDeletesRef.current.includes(id));
+      if(cacheById.size!==retryableIds.length)throw new Error("Some unsynced task edits are missing from the local recovery cache. The app has kept the sync warning rather than replacing them with older database values.");
       if(retryRows.length){const {error:upsertError}=await client.from("tasks").upsert(retryRows);if(upsertError)throw upsertError;}
-      pendingTaskUpsertsRef.current=pendingTaskUpsertsRef.current.filter(id=>!cacheById.has(id));
+      if(version!==taskLocalVersionRef.current)return;
+      const uploadedIds=new Set(retryRows.map(task=>task.id));
+      pendingTaskUpsertsRef.current=pendingTaskUpsertsRef.current.filter(id=>!uploadedIds.has(id));
       try{if(pendingTaskUpsertsRef.current.length)localStorage.setItem("oc-task-upserts:"+wid,JSON.stringify(pendingTaskUpsertsRef.current));else localStorage.removeItem("oc-task-upserts:"+wid);}catch{}
+      refreshedRows=[...refreshedRows.filter((task:any)=>!uploadedIds.has(task.id)),...retryRows];
      }
      const excludedIds=new Set(pendingTaskDeletesRef.current);
      if(pendingTaskDeletesRef.current.length){const {error:deleteError}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",pendingTaskDeletesRef.current);if(deleteError)throw deleteError;pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
-     const mappedTasks:Task[]=(data??[]).filter((task:any)=>!excludedIds.has(task.id)).map((task:any)=>{
+     if(pendingTaskUpsertsRef.current.length)throw new Error("Task edits remain queued and have not been confirmed by the workspace.");
+     const mappedTasks:Task[]=refreshedRows.filter((task:any)=>!excludedIds.has(task.id)).map((task:any)=>{
       const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
       return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};
      });
      setTasks(mappedTasks);
      try{localStorage.setItem("oc-tasks:"+wid,JSON.stringify(mappedTasks));}
      catch(storageError){console.error("Live task local cache update failed",storageError);}
-     if(saveVersion===taskLocalVersionRef.current){pendingTaskUpsertsRef.current=[];try{localStorage.removeItem("oc-task-upserts:"+wid);}catch{}}
    setTaskSyncStatus("synced");setTaskSyncError("");
     }catch(error){
      if(alive){setTaskSyncStatus("error");setTaskSyncError(error instanceof Error?"Live task refresh failed: "+error.message:"Live task refresh failed.");}
@@ -220,6 +226,11 @@ export default function App(){
    if(rows.length){const {error}=await client.from("tasks").upsert(rows);if(error)throw error;}
    const deletedIds=[...pendingTaskDeletesRef.current];
    if(deletedIds.length){const {error}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",deletedIds);if(error)throw error;pendingTaskDeletesRef.current=pendingTaskDeletesRef.current.filter(id=>!deletedIds.includes(id));try{if(pendingTaskDeletesRef.current.length)localStorage.setItem("oc-task-deletes:"+wid,JSON.stringify(pendingTaskDeletesRef.current));else localStorage.removeItem("oc-task-deletes:"+wid);}catch(storageError){console.warn("Task deletion recovery marker cleanup failed",storageError);}}
+   if(saveVersion===taskLocalVersionRef.current){
+    const uploadedIds=new Set(rows.map(task=>task.id));
+    pendingTaskUpsertsRef.current=pendingTaskUpsertsRef.current.filter(id=>!uploadedIds.has(id));
+    try{if(pendingTaskUpsertsRef.current.length)localStorage.setItem("oc-task-upserts:"+wid,JSON.stringify(pendingTaskUpsertsRef.current));else localStorage.removeItem("oc-task-upserts:"+wid);}catch{}
+   }
    setTaskSyncStatus("synced");setTaskSyncError("");
   }).catch(error=>{
    console.error("Task workspace sync failed",error);
