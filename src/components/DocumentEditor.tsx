@@ -99,7 +99,7 @@ export function DocumentEditor({documentId,documentTitle="",workspaceId,initialT
  };
  const applyAiResult=(replaceTarget:boolean)=>{
   const output=aiResult.trim();if(!output)return;
-  const paragraphs=output.split(/\\n{2,}/).map(text=>text.trim()).filter(Boolean).map(text=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text}));
+  const paragraphs=output.split(/\n{2,}/).map(text=>text.trim()).filter(Boolean).map(text=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text}));
   if(!paragraphs.length)return;
   const selection=selectedRangeRef.current;
   const target=selection?blocks.find(block=>block.id===selection.blockId):undefined;
