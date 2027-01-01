@@ -3211,3 +3211,166 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .connections-quick-card{gap:7px}
 .connections-quick-card>p{min-height:0}
 .automation-connections{padding:16px}
+
+
+/* Agent readability pass: comfortable reading size, clear hierarchy and spacing. */
+.agent-panel {
+  width: min(560px, 100vw);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.agent-panel .nim-assistant-header { min-height: 64px; padding-inline: 20px; }
+.agent-panel .nim-assistant-brand b { font-size: 15px; letter-spacing: -.02em; }
+.agent-panel .nim-assistant-brand > span { width: 34px; height: 34px; }
+.agent-panel .agent-header-actions { gap: 8px; }
+.agent-panel .agent-header-actions > button:first-child,
+.agent-panel .agent-header-actions > button:nth-child(2) {
+  min-height: 32px;
+  padding-inline: 10px;
+  font-size: 11px;
+}
+.agent-panel .nim-assistant-config { padding: 15px 20px 13px; }
+.agent-panel .nim-assistant-config-heading { margin-bottom: 11px; }
+.agent-panel .nim-assistant-config-heading b { font-size: 13px; }
+.agent-panel .nim-assistant-config-heading button { font-size: 12px; }
+.agent-panel .nim-assistant-config > label,
+.agent-panel .nim-assistant-config-row label { gap: 6px; font-size: 12px; }
+.agent-panel .nim-assistant-config input:not([type="checkbox"]) {
+  height: 39px;
+  padding-inline: 11px;
+  font-size: 13px;
+}
+.agent-panel .nim-assistant-config-row > button { min-height: 39px; font-size: 12px; }
+.agent-panel .nim-endpoint-settings summary { font-size: 11px; }
+.agent-panel .nim-endpoint-settings small,
+.agent-panel .nim-privacy-note { font-size: 10px; line-height: 1.55; }
+.agent-panel .nim-remember-key { font-size: 11px !important; }
+.agent-panel .agent-settings-actions button { min-height: 33px; font-size: 11px; }
+.agent-panel .agent-settings-actions small { font-size: 10px; }
+.agent-panel .agent-tool-controls { padding: 12px 20px; gap: 9px; }
+.agent-panel .agent-permissions > summary > span { font-size: 12px; }
+.agent-panel .agent-permissions > summary > small { font-size: 10px; }
+.agent-panel .agent-permission-content { gap: 10px; }
+.agent-panel .agent-permission-content > label { font-size: 12px; }
+.agent-panel .agent-permission-content > small { font-size: 10px; line-height: 1.5; }
+.agent-panel .nim-assistant-messages {
+  padding: 19px 20px;
+  gap: 15px;
+}
+.agent-panel .nim-message {
+  max-width: 100%;
+  padding: 14px 16px;
+  border-radius: 13px;
+}
+.agent-panel .nim-message > small {
+  font-size: 10px;
+  letter-spacing: .07em;
+}
+.agent-panel .agent-markdown {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.agent-panel .agent-markdown-paragraph {
+  margin: 7px 0 11px;
+  font-size: 14px;
+  line-height: 1.68;
+}
+.agent-panel .agent-markdown-paragraph:last-child { margin-bottom: 0; }
+.agent-panel .agent-markdown-heading {
+  margin: 13px 0 6px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.agent-panel .agent-markdown-list {
+  margin: 6px 0 12px;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.68;
+}
+.agent-panel .agent-markdown-list li { padding-left: 3px; margin: 3px 0; }
+.agent-panel .agent-markdown strong { font-weight: 700; }
+.agent-panel .agent-markdown a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.agent-panel .agent-markdown code,
+.agent-panel .agent-code-block {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.agent-panel .agent-markdown code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  font-size: .9em;
+}
+.agent-panel .agent-code-block {
+  overflow: auto;
+  margin: 9px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--workspace-bg);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre;
+}
+.agent-panel .agent-table-wrap { max-width: 100%; overflow-x: auto; margin: 9px 0 13px; }
+.agent-panel .agent-markdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.agent-panel .agent-markdown-table th,
+.agent-panel .agent-markdown-table td {
+  padding: 8px 9px;
+  border: 1px solid var(--line-strong);
+  text-align: left;
+  vertical-align: top;
+}
+.agent-panel .agent-markdown-table th {
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 700;
+}
+.agent-panel .agent-answer-actions { gap: 8px; margin-top: 12px; }
+.agent-panel .agent-answer-actions button {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.agent-panel .agent-activity { gap: 7px; margin-top: 9px; padding-top: 8px; font-size: 10px; line-height: 1.5; }
+.agent-panel .nim-loading { font-size: 12px; }
+.agent-panel .nim-error,
+.agent-panel .nim-status { margin-inline: 18px; padding: 9px 11px; font-size: 11px; line-height: 1.55; }
+.agent-panel .nim-assistant-compose { padding: 14px 18px 16px; }
+.agent-panel .nim-assistant-compose textarea {
+  min-height: 82px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.agent-panel .nim-assistant-compose > div { margin-top: 9px; }
+.agent-panel .nim-assistant-compose > div > span { font-size: 10px; }
+.agent-panel .nim-assistant-compose > div > button { min-height: 36px; padding-inline: 13px; font-size: 12px; }
+.agent-panel .agent-solve-toggle { font-size: 11px !important; }
+.agent-panel .nim-assistant-empty > b { font-size: 17px; }
+.agent-panel .nim-assistant-empty > p { font-size: 13px; line-height: 1.6; }
+.agent-panel .nim-assistant-empty > div button { padding: 8px 10px; font-size: 11px; }
+
+@media (max-width: 520px) {
+  .agent-panel .nim-assistant-messages { padding: 15px 12px; }
+  .agent-panel .nim-message { padding: 12px 13px; }
+  .agent-panel .agent-markdown,
+  .agent-panel .agent-markdown-paragraph,
+  .agent-panel .agent-markdown-list { font-size: 14px; }
+  .agent-panel .nim-assistant-compose textarea { font-size: 16px; }
+}
