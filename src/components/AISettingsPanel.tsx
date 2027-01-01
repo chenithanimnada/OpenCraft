@@ -7,6 +7,13 @@ const TTS_KEY="oc-ai-tts-api-key",TTS_REMEMBER="oc-ai-tts-remember",TTS_PROJECT=
 function readStoredKey(key:string){try{return sessionStorage.getItem(key)||localStorage.getItem(key)||"";}catch{return "";}}
 function readText(key:string,fallback=""){try{return localStorage.getItem(key)||fallback;}catch{return fallback;}}
 function storeKey(key:string,value:string,remember:boolean){if(value){const target=remember?localStorage:sessionStorage;target.setItem(key,value);if(remember)sessionStorage.removeItem(key);else localStorage.removeItem(key);}else{sessionStorage.removeItem(key);localStorage.removeItem(key);}}
+function pcmToWav(pcm:Uint8Array,sampleRate=24000){
+ const buffer=new ArrayBuffer(44);const view=new DataView(buffer);
+ const write=(offset:number,value:string)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+ write(0,"RIFF");view.setUint32(4,36+pcm.byteLength,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcm.byteLength,true);
+ const data=pcm.buffer.slice(pcm.byteOffset,pcm.byteOffset+pcm.byteLength) as ArrayBuffer;
+ return new Blob([buffer,data],{type:"audio/wav"});
+}
 
 export function AISettingsPanel(){
  const [brainKey,setBrainKey]=useState(readStoredKey(BRAIN_KEY));
@@ -70,7 +77,8 @@ export function AISettingsPanel(){
    if(!encoded)throw new Error("Google returned no generated audio.");
    const binary=atob(encoded);const bytes=new Uint8Array(binary.length);
    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-   const blob=new Blob([bytes],{type:audioPart?.inlineData?.mimeType||audioPart?.inline_data?.mime_type||"audio/wav"});
+   const mime=String(audioPart?.inlineData?.mimeType||audioPart?.inline_data?.mime_type||"");
+   const blob=/wav|mpeg|ogg/i.test(mime)?new Blob([bytes],{type:mime}):pcmToWav(bytes,24000);
    const url=URL.createObjectURL(blob);const audio=new Audio(url);
    audio.onended=()=>URL.revokeObjectURL(url);
    audio.onerror=()=>{URL.revokeObjectURL(url);setTtsStatus("Audio was generated but this browser could not play it.");};
