@@ -28,6 +28,7 @@ export function AISettingsPanel(){
  const [ttsStyle,setTtsStyle]=useState(()=>readText(TTS_STYLE,""));
  const [sharedBrainKey,setSharedBrainKey]=useState(()=>readText("oc-ai-tts-share-brain-key")==="true");
  const [ttsStatus,setTtsStatus]=useState("");
+ const [testingTts,setTestingTts]=useState(false);
  const liveStatus="Live dialogue requires a Google Cloud OAuth/ADC session. A standard Gemini API key or NVIDIA key cannot authenticate the bidirectional Live WebSocket.";
  const [saving,setSaving]=useState(false);
  const normalizedEndpoint=brainEndpoint.trim().replace(/\/+$/,"");
@@ -54,6 +55,29 @@ export function AISettingsPanel(){
   }catch(error){setBrainError(error instanceof Error?error.message:"The Brain connection test failed.");}finally{setTestingBrain(false);}
  };
  const saveTts=()=>{save();};
+ const testTts=async()=>{
+  const key=sharedBrainKey&&canShareBrainKey?brainKey.trim():ttsKey.trim();
+  if(!key){setTtsStatus("Add a Google Cloud API key, or choose Browser speech.");return;}
+  if(!ttsProject.trim()){setTtsStatus("Enter the Google Cloud project ID for Gemini TTS.");return;}
+  setTestingTts(true);setTtsStatus("");
+  try{
+   const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({projectId:ttsProject.trim(),location:ttsLocation,model:ttsModel,voice:ttsVoice,style:ttsStyle,text:"OpenCraft text to speech is connected."})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload?.error?.message||(typeof payload?.error==="string"?payload.error:"")||payload?.message||("Gemini TTS returned HTTP "+response.status));
+   const parts=payload?.candidates?.[0]?.content?.parts||[];
+   const audioPart=parts.find((part:any)=>part?.inlineData?.data||part?.inline_data?.data);
+   const encoded=audioPart?.inlineData?.data||audioPart?.inline_data?.data;
+   if(!encoded)throw new Error("Google returned no generated audio.");
+   const binary=atob(encoded);const bytes=new Uint8Array(binary.length);
+   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   const blob=new Blob([bytes],{type:audioPart?.inlineData?.mimeType||audioPart?.inline_data?.mime_type||"audio/wav"});
+   const url=URL.createObjectURL(blob);const audio=new Audio(url);
+   audio.onended=()=>URL.revokeObjectURL(url);
+   audio.onerror=()=>{URL.revokeObjectURL(url);setTtsStatus("Audio was generated but this browser could not play it.");};
+   await audio.play();setTtsStatus("Connected. Gemini generated and played the sample.");
+  }catch(error){setTtsStatus(error instanceof Error?error.message:"Gemini TTS connection test failed.");}
+  finally{setTestingTts(false);}
+ };
  return <div className="ai-settings-page">
   <div className="ai-settings-intro"><span className="ai-settings-icon"><Settings2 size={18}/></span><div><h2>AI &amp; Voice</h2><p>Configure the model that thinks, the engine that speaks, and the connection used for real-time conversation.</p></div></div>
   <section className="ai-config-card">
@@ -81,7 +105,7 @@ export function AISettingsPanel(){
      <label>Speaking style (optional)<input value={ttsStyle} onChange={event=>setTtsStyle(event.target.value)} placeholder="Warm, clear, natural pace"/></label>
      {canShareBrainKey&&<label className="ai-remember"><input type="checkbox" checked={sharedBrainKey} onChange={event=>setSharedBrainKey(event.target.checked)}/> Reuse Brain API key for Gemini TTS</label>}
      {!canShareBrainKey&&<p className="ai-config-note">Your current Brain endpoint is not a Google Gemini endpoint, so its key cannot be reused here. Add a separate Google Cloud API key. The NVIDIA key will not work for Gemini TTS.</p>}
-     <button type="button" className="secondary" onClick={()=>{setTtsStatus("Settings saved. You can test Gemini TTS by choosing Speak on an AI reply.");}}>Check TTS settings</button>
+     <button type="button" className="secondary" onClick={()=>void testTts()} disabled={testingTts}>{testingTts?<LoaderCircle className="ai-spin" size={14}/>:<Volume2 size={14}/>} Test TTS</button>
     </>}
     {ttsEngine==="browser"&&<p className="ai-config-note">Uses speech available on this device. No API key or paid service is required. Voice quality and available languages depend on the browser and operating system.</p>}
     <div className="ai-config-actions"><button type="button" onClick={saveTts} disabled={saving}><Save size={14}/> Save voice settings</button>{ttsStatus&&<span className="ai-feedback" role="status">{ttsStatus}</span>}</div>
