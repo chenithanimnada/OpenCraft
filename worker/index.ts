@@ -27,16 +27,16 @@ function publicHttpsUrl(value: string): URL | null {
 
 function decodeEntities(value: string): string {
   const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-  return value.replace(/&(#x[0-9a-f]+|#\\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, entity: string) => {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, entity: string) => {
     if (entity[0] !== "#") return named[entity.toLowerCase()] || all;
     const n = entity[1]?.toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
     return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
   });
 }
 function htmlText(html: string): string {
-  return decodeEntities(html.replace(/<(script|style|noscript|svg|nav|footer|header|form)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
-    .replace(/<\\/(p|div|li|h[1-6]|article|section|br)>|<br\\s*\\/?\\s*>/gi, "\\n")
-    .replace(/<[^>]+>/g, " ")).replace(/[ \\t]+/g, " ").replace(/\\n\\s*\\n/g, "\\n").trim();
+  return decodeEntities(html.replace(/<(script|style|noscript|svg|nav|footer|header|form)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\/(p|div|li|h[1-6]|article|section|br)>|<br\s*\/?\s*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")).replace(/[ \t]+/g, " ").replace(/\n\s*\n/g, "\n").trim();
 }
 
 async function agentApi(request: Request): Promise<Response> {
@@ -67,11 +67,11 @@ async function agentApi(request: Request): Promise<Response> {
           href = link.searchParams.get("uddg") || link.href;
           if (!publicHttpsUrl(href)) continue;
         } catch { continue; }
-        results.push(htmlText(match[2]) + "\\n" + href);
+        results.push(htmlText(match[2]) + "\n" + href);
         if (results.length >= 10) break;
       }
       if (!results.length) return json({ error: "No search results found, or search provider blocked the request." }, 502);
-      return new Response(results.join("\\n\\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+      return new Response(results.join("\n\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     } catch { return json({ error: "Search provider could not be reached." }, 502); }
   }
 
