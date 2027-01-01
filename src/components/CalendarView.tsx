@@ -35,7 +35,7 @@ function taskCalendarDate(task: CalendarTask, today: Date): string | undefined {
   if (task.dueDate) return task.dueDate;
   if (task.date === "Today") return dateKey(today);
   if (task.date === "Tomorrow") return dateKey(addCalendarDays(today, 1));
-  const match = task.date.match(/^([A-Za-z]{3,9})\\s+(\\d{1,2})(?:,\\s*(\\d{4}))?$/);
+  const match = task.date.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:,\s*(\d{4}))?$/);
   if (!match) return undefined;
   const parsed = new Date(match[1] + " " + match[2] + " " + (match[3] || today.getFullYear()) + " 12:00:00");
   return Number.isNaN(parsed.getTime()) ? undefined : dateKey(parsed);
@@ -162,10 +162,6 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
       <div className="calendar-date-list">
         {dates.map((date, index) => {
           const key = dateKey(date);
-          const todayKey = dateKey(today);
-          const tomorrow = new Date(today);
-          tomorrow.setDate(tomorrow.getDate() + 1);
-          const tomorrowKey = dateKey(tomorrow);
           const dayTasks = datedTasks.filter(task =>
             task.calendarDate === key ||
             task.deadlineDate === key ||
