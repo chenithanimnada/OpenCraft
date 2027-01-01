@@ -353,10 +353,6 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
   closeLiveResources();
   setLiveActive(false);setLiveBusy(false);setLiveStatus("Live session ended.");setStatus("");
  };
- const appendLiveCaption=(source:"user"|"model",text:string)=>{
-  const value=text.trim();if(!value)return;
-  setLiveTranscript(items=>[...items.slice(-7),{id:crypto.randomUUID(),source,text:value}]);
- };
  const startLiveDialog=async()=>{
   if(liveActive||liveBusy)return;
   const source=localStorage.getItem("oc-ai-live-credential-source")||"separate";
@@ -408,12 +404,14 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
     try{
      const data=JSON.parse(String(event.data||"{}"));
      const type=String(data.event_type||"");
-     if(type==="output.transcript.start"||type==="input.transcription.start"){
+     if(type==="output.transcript.start"){
       const id=String(data.transcript_id||crypto.randomUUID());
-      liveTranscriptMapRef.current.set(id,{source:type.startsWith("input.")?"user":"model",text:""});
-     }else if(type==="output.transcript.delta"||type==="input.transcription.delta"){
+      const source=data.source==="user"?"user":"model";
+      liveTranscriptMapRef.current.set(id,{source,text:""});
+     }else if(type==="output.transcript.delta"){
       const id=String(data.transcript_id||"current");
-      const entry=liveTranscriptMapRef.current.get(id)||{source:type.startsWith("input.")?"user" as const:"model" as const,text:""};
+      const previous=liveTranscriptMapRef.current.get(id);
+      const entry=previous||{source:(data.source==="user"?"user" as const:"model" as const),text:""};
       entry.text+=String(data.text||data.delta||"");
       liveTranscriptMapRef.current.set(id,entry);
       setLiveTranscript(items=>{
@@ -422,7 +420,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
        if(existing<0)return [...items.slice(-7),row];
        return items.map((item,index)=>index===existing?row:item);
       });
-     }else if(type==="output.transcript.stop"||type==="input.transcription.stop"){
+     }else if(type==="output.transcript.stop"){
       const id=String(data.transcript_id||"current");
       liveTranscriptMapRef.current.delete(id);
      }else if(type==="interaction.completed"){
