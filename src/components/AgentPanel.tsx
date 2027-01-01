@@ -98,7 +98,7 @@ function calculateExpression(source:string):number{
  if(!Number.isFinite(result))throw new Error("The result is not a finite number.");
  return result;
 }
-async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask"|"onSaveNote"|"onCreateDocument">,workspaceEnabled:boolean,currentEnabled:boolean){
+async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask"|"onSaveNote"|"onCreateDocument">,workspaceEnabled:boolean,currentEnabled:boolean,documentActionsEnabled:boolean){
  if(name==="calculate"){
   const expression=String(args.expression||"");
   const result=calculateExpression(expression);
@@ -390,7 +390,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
       const activity:ToolActivity={id:call.id,name,detail,status:"running"};
       toolEvents.push(activity);setActivities([...toolEvents]);
       try{
-       const result=await runTool(name,args,{documentTitle,documentText,documents,onCreateTask,onSaveNote,onCreateDocument},workspaceEnabled,currentEnabled);
+       const result=await runTool(name,args,{documentTitle,documentText,documents,onCreateTask,onSaveNote,onCreateDocument},workspaceEnabled,currentEnabled,documentActionsEnabled);
        const serialized=typeof result==="string"?result:JSON.stringify(result);
        transcript.push({role:"tool",tool_call_id:call.id,name,content:serialized.slice(0,19000)});
        activity.status="done";setActivities([...toolEvents]);
