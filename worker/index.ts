@@ -140,12 +140,12 @@ async function agentApi(request: Request): Promise<Response> {
     const host = location === "us" ? "https://aiplatform.us.rep.googleapis.com" : location === "eu" ? "https://aiplatform.eu.rep.googleapis.com" : "https://aiplatform.googleapis.com";
     const target = host + "/v1/projects/" + encodeURIComponent(projectId) + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent";
     const part: Record<string, unknown> = { text };
-    if (style) part.speechMetadata = { style };
+    if (style) part.speechMetadata = { speaker: "Narrator", style };
     const payload = {
       contents: [{ role: "user", parts: [part] }],
       generationConfig: {
         responseModalities: ["AUDIO"],
-        speechConfig: { voiceConfig: { voice } }
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
       }
     };
     try {
