@@ -1,5 +1,5 @@
 import {useMemo,useState,type FormEvent} from "react";
-import {AlignLeft,CalendarDays,List,MoreHorizontal,Plus,Repeat2,X} from "lucide-react";
+import {AlignLeft,CalendarDays,List,MoreHorizontal,Plus,Repeat2,Share2,X} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Tabs,TabsList,TabsTrigger} from "@/components/ui/tabs";
@@ -42,7 +42,7 @@ export function TasksView({tasks,onToggleTask,onAddTask,onUpdateTask}:Props){
     {rows.map(task=><div className={"craft-task-row "+density+(task.done?" is-complete":"")} key={task.id}>
      <Checkbox checked={task.done} onCheckedChange={()=>onToggleTask(task.id)} aria-label={task.done?"Mark task incomplete":"Mark task complete"}/>
      <div className="craft-task-copy"><span className="craft-task-title">{task.title}</span><div className="craft-task-meta">{task.resolvedDate&&<span>{formatTaskDate(task.resolvedDate,todayKey,tomorrowKey)}</span>}{task.deadlineDate&&<span className="task-deadline-label">Deadline · {formatTaskDate(task.deadlineDate,todayKey,tomorrowKey)}</span>}{task.repeatRule&&<span><Repeat2 size={11}/> {task.repeatRule.frequency}</span>}{task.reminderAt&&<span><CalendarDays size={11}/> Reminder set</span>}</div></div>
-     <details className="task-details"><summary title="Edit task dates" aria-label={"Edit dates for "+task.title}><CalendarDays size={14}/></summary><div className="task-details-popover">
+     <a className="task-whatsapp-share" href={"https://wa.me/?text="+encodeURIComponent("OpenCraft task: "+task.title+(task.dueDate?"\nDue: "+task.dueDate:""))} target="_blank" rel="noopener noreferrer" title="Share task in WhatsApp" aria-label={"Share "+task.title+" in WhatsApp"}><Share2 size={14}/></a>\n     <details className="task-details"><summary title="Edit task dates" aria-label={"Edit dates for "+task.title}><CalendarDays size={14}/></summary><div className="task-details-popover">
       <label>Scheduled date<input type="date" value={task.dueDate||""} onChange={event=>onUpdateTask(task.id,{dueDate:event.target.value||undefined})}/></label>
       <label>Deadline<input type="date" value={task.deadlineDate||""} onChange={event=>onUpdateTask(task.id,{deadlineDate:event.target.value||undefined})}/></label>
       <label>Reminder<input type="datetime-local" value={dateTimeLocalValue(task.reminderAt)} onChange={event=>{const value=event.target.value;onUpdateTask(task.id,{reminderAt:value?new Date(value).toISOString():undefined});}}/></label>

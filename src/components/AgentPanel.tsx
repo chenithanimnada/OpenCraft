@@ -90,7 +90,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
  const [error,setError]=useState("");
  const [status,setStatus]=useState("");
  const [activities,setActivities]=useState<ToolActivity[]>([]);
- const [showSettings,setShowSettings]=useState(true);
+ const [showSettings,setShowSettings]=useState(()=>!readKey());
 
  const saveSettings=()=>{
   try{
@@ -100,7 +100,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
    localStorage.setItem(BASE,normalizeUrl(endpoint)||DEFAULT_URL);
    localStorage.setItem(MODEL,model.trim());
    localStorage.setItem(REMEMBER,remember?"true":"false");
-   setStatus("Provider settings saved on this device.");setError("");
+   setStatus("Provider settings saved on this device.");setError("");setShowSettings(false);
   }catch{setError("Could not save settings in browser storage.");}
  };
  const loadModels=async()=>{
@@ -180,7 +180,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
   }finally{setBusy(false);}
  };
  const resetChat=()=>{setMessages([]);setApiHistory([]);setActivities([]);setError("");setStatus("");};
- const quickPrompts=["Research a topic on the web","Compare sources and summarize","Find something in my workspace"];
+ const quickPrompts=["Research this topic","Compare sources","Find a note"];
  return <div className="nim-assistant-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
   <aside className="nim-assistant-panel agent-panel" role="dialog" aria-modal="true" aria-label="OpenCraft agent">
    <header className="nim-assistant-header">
@@ -198,14 +198,18 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
     </>}
    </section>
    <section className="agent-tool-controls">
-    <div className="agent-tool-heading"><Wrench size={13}/><b>Agent permissions</b><span>Read-only by default</span></div>
-    <label><input type="checkbox" checked={webEnabled} onChange={event=>setWebEnabled(event.target.checked)}/><Globe size={13}/> Public web search and page reading</label>
-    <label><input type="checkbox" checked={workspaceEnabled} onChange={event=>setWorkspaceEnabled(event.target.checked)}/><BookOpen size={13}/> Search and read loaded workspace documents</label>
-    <label><input type="checkbox" checked={currentEnabled} onChange={event=>setCurrentEnabled(event.target.checked)}/><BookOpen size={13}/> Read current document (“{documentTitle}”)</label>
-    <small>Creating a task always asks for your confirmation. Web pages are read as untrusted content; no arbitrary scripts are executed.</small>
+    <details className="agent-permissions">
+     <summary><span><Wrench size={13}/><b>Tools and data access</b></span><small>{webEnabled?"Web on":"Web off"} · {workspaceEnabled?"Workspace on":"Workspace off"}</small></summary>
+     <div className="agent-permission-content">
+      <label><input type="checkbox" checked={webEnabled} onChange={event=>setWebEnabled(event.target.checked)}/><Globe size={13}/> Public web search and page reading</label>
+      <label><input type="checkbox" checked={workspaceEnabled} onChange={event=>setWorkspaceEnabled(event.target.checked)}/><BookOpen size={13}/> Search and read workspace documents</label>
+      <label><input type="checkbox" checked={currentEnabled} onChange={event=>setCurrentEnabled(event.target.checked)}/><BookOpen size={13}/> Read the current document</label>
+      <small>Creating a task always asks first. Web pages are treated as untrusted content.</small>
+     </div>
+    </details>
    </section>
    <div className="nim-assistant-messages agent-messages">
-    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>Your agent can do more than chat.</b><p>It can search the public web, open and read pages, compare sources, and work with your documents when you grant access.</p><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&index===messages.length-1&&onInsert&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</article>)}
+    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>What do you need help with?</b><p>Research the web, find a note, or plan your next action.</p><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&index===messages.length-1&&onInsert&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</article>)}
     {busy&&activities.length>0&&<div className="agent-live-tools">{activities.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}</div>}
     {activities.some(item=>item.status==="running")&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Using tools…</div>}
     {busy&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Thinking…</div>}

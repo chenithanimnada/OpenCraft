@@ -57,3 +57,11 @@ OpenCraft's document assistant includes an agent mode with OpenAI-compatible too
 - Web access is for public-page research. It does not sign into websites, access private browser sessions, execute arbitrary website scripts, or bypass paywalls. Provider support for function calling and browser CORS is required.
 
 The Jina Search/Reader services are third-party services. Queries and requested public URLs are sent to those services to perform the user's requested research.
+
+
+## Progressive ChatGPT and WhatsApp sharing
+
+- **ChatGPT handoff:** From Connections or a document's Export menu, OpenCraft copies a limited document prompt and opens ChatGPT. The user pastes it into their own signed-in ChatGPT conversation. This does not connect ChatGPT history or memories and requires no API key.
+- **WhatsApp sharing:** Documents and tasks can be shared through click-to-chat links. The user chooses the recipient and confirms sending in WhatsApp; this is not a background bot.
+- **Direct ChatGPT plan usage:** OpenAI documents a local callback flow for open-source/local clients; remote-hosted apps need partner approval for ChatGPT plan usage. OpenCraft's hosted site uses the explicit handoff until that approval exists.
+- **WhatsApp bot:** Two-way automation requires Meta WhatsApp Cloud API setup, a business phone number, HTTPS webhooks and server-side token storage. Message charges may apply. Never place permanent Meta access tokens in browser storage.

@@ -16,7 +16,7 @@ type ConnectionDraft = {
   documentIds:string[];
 };
 
-type DocumentOption = {id:string;title:string};
+type DocumentOption = {id:string;title:string;text:string};
 type Props = {documents:DocumentOption[]};
 
 const STORAGE_KEY = "oc-connections";
@@ -41,6 +41,9 @@ export function ConnectionsView({documents}:Props) {
   const [accessMode,setAccessMode] = useState<AccessMode>("API Key");
   const [documentIds,setDocumentIds] = useState<string[]>([]);
   const [error,setError] = useState("");
+  const [selectedDocumentId,setSelectedDocumentId] = useState("");
+  const [shareStatus,setShareStatus] = useState("");
+  const [fallbackPrompt,setFallbackPrompt] = useState("");
 
   const persist = (next:ConnectionDraft[]) => {
     setConnections(next);
@@ -100,6 +103,34 @@ export function ConnectionsView({documents}:Props) {
   };
 
   const remove = (id:string) => persist(connections.filter(item=>item.id!==id));
+  const selectedDocument = documents.find(item=>item.id===(selectedDocumentId||documents[0]?.id));
+  const continueInChatGPT = async () => {
+    if(!selectedDocument)return;
+    const prompt = [
+      "Help me work with this document from OpenCraft. Be practical and concise.",
+      "Document title: "+selectedDocument.title,
+      "Document content:",
+      (selectedDocument.text||"").slice(0,12000),
+      (selectedDocument.text||"").length>12000?"[Document shortened to the first 12,000 characters.]":""
+    ].filter(Boolean).join("\n\n");
+    const tab=window.open("https://chatgpt.com/","_blank");
+    if(tab)tab.opener=null;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setFallbackPrompt("");
+      setShareStatus("Copied. Paste the page into your ChatGPT conversation.");
+    } catch {
+      setFallbackPrompt(prompt);
+      setShareStatus("Clipboard access was blocked. Copy the prompt below.");
+    }
+  };
+  const shareDocumentToWhatsApp = () => {
+    if(!selectedDocument)return;
+    const message="OpenCraft · "+selectedDocument.title+"\n\n"+(selectedDocument.text||"").slice(0,3000);
+    const tab=window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank");
+    if(tab)tab.opener=null;
+    setShareStatus("WhatsApp opened. Choose a recipient and press Send.");
+  };
   const toggleDocument = (id:string) => setDocumentIds(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);
 
   const section = (type:ConnectionKind) => {
@@ -134,9 +165,39 @@ export function ConnectionsView({documents}:Props) {
   };
 
   return <section className="connections-view">
-    <header className="connections-page-header"><h1>Connections</h1></header>
-    {section("MCP")}
-    {section("API")}
+    <header className="connections-page-header"><h1>Connections</h1><p>Start with simple sharing. Advanced connections stay out of the way until you need them.</p></header>
+    <div className="connections-quick-grid">
+      <article className="connections-quick-card">
+        <div className="connections-quick-top"><span className="connections-quick-icon chatgpt"><Zap size={17}/></span><span className="connections-quick-status">No API key</span></div>
+        <h2>Continue in ChatGPT</h2>
+        <p>Use your existing ChatGPT account. OpenCraft copies this page and opens ChatGPT for you to paste into a chat.</p>
+        <select aria-label="Choose a document for ChatGPT" value={selectedDocument?.id||""} onChange={event=>setSelectedDocumentId(event.target.value)} disabled={!documents.length}>
+          {documents.length===0?<option value="">No documents available</option>:documents.map(doc=><option key={doc.id} value={doc.id}>{doc.title}</option>)}
+        </select>
+        <button type="button" className="connections-quick-action" onClick={()=>void continueInChatGPT()} disabled={!selectedDocument}>Continue in ChatGPT</button>
+        <small>Nothing is copied until you press the button. Chat history is not connected.</small>
+        <details className="connections-explainer"><summary>Why not sign in directly?</summary><p>OpenAI's open-source ChatGPT-plan flow uses a local callback. Remote hosted apps need OpenAI partner approval. This handoff works now without an API key.</p><a href="https://developers.openai.com/siwc" target="_blank" rel="noreferrer">OpenAI integration guide ↗</a></details>
+      </article>
+      <article className="connections-quick-card">
+        <div className="connections-quick-top"><span className="connections-quick-icon whatsapp"><Activity size={17}/></span><span className="connections-quick-status">No API key</span></div>
+        <h2>Share with WhatsApp</h2>
+        <p>Share a page to a WhatsApp chat. You choose the recipient and confirm the message in WhatsApp.</p>
+        <select aria-label="Choose a document for WhatsApp" value={selectedDocument?.id||""} onChange={event=>setSelectedDocumentId(event.target.value)} disabled={!documents.length}>
+          {documents.length===0?<option value="">No documents available</option>:documents.map(doc=><option key={doc.id} value={doc.id}>{doc.title}</option>)}
+        </select>
+        <button type="button" className="connections-quick-action whatsapp-action" onClick={shareDocumentToWhatsApp} disabled={!selectedDocument}>Share in WhatsApp</button>
+        <small>This is click-to-chat sharing, not an automated WhatsApp bot.</small>
+        <details className="connections-explainer"><summary>What about a WhatsApp bot?</summary><p>Two-way bot messaging needs Meta's WhatsApp Cloud API, a business phone number, a webhook and secure server-side tokens. Message charges may apply.</p><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/" target="_blank" rel="noreferrer">Meta WhatsApp Cloud API ↗</a></details>
+      </article>
+    </div>
+    {shareStatus&&<p className="connections-share-status" role="status">{shareStatus}</p>}
+    {fallbackPrompt&&<textarea className="connections-fallback-prompt" aria-label="Prompt to copy into ChatGPT" value={fallbackPrompt} readOnly onFocus={event=>event.currentTarget.select()}/>}
+    <details className="connections-advanced">
+      <summary>Advanced · Custom MCP and API drafts</summary>
+      <p>These are local configuration drafts only. Saving here does not create a live connection.</p>
+      {section("MCP")}
+      {section("API")}
+    </details>
 
     {kind&&<div className="connections-modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&close()}>
       <form className="connections-modal" onSubmit={save} aria-labelledby="connections-modal-title">
