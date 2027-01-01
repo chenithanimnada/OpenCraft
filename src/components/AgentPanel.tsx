@@ -445,7 +445,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
      <summary><span><Wrench size={13}/><b>Tools</b></span></summary>
      <div className="agent-permission-content">
       <label><input type="checkbox" checked={webEnabled} onChange={event=>setWebEnabled(event.target.checked)}/><Globe size={13}/> Web search and pages</label>
-      <label><input type="checkbox" checked={workspaceEnabled} onChange={event=>setWorkspaceEnabled(event.target.checked)}/><BookOpen size={13}/> Workspace documents</label>
+      <label><input type="checkbox" checked={workspaceEnabled} onChange={event=>setWorkspaceEnabled(event.target.checked)}/><BookOpen size={13}/> Read workspace documents</label>
       <label><input type="checkbox" checked={currentEnabled} onChange={event=>setCurrentEnabled(event.target.checked)}/><BookOpen size={13}/> Current document</label>
       <label><input type="checkbox" checked={taskActionsEnabled} onChange={event=>setTaskActionsEnabled(event.target.checked)}/><CheckCircle2 size={13}/> Allow task creation (confirmation still required)</label>
       <label><input type="checkbox" checked={documentActionsEnabled} onChange={event=>setDocumentActionsEnabled(event.target.checked)}/><BookOpen size={13}/> Allow document creation (confirmation still required)</label>
