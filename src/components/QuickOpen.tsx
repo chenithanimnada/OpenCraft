@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState,type KeyboardEvent} from "react";
 import {BookOpen,CalendarDays,CheckCheck,FileText,Folder,Grid2X2,Search,Settings2,Star,Tag,Users,Zap} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 
-type Page="Home"|"All Docs"|"Tasks"|"Calendar"|"Connections"|"Shared with Me"|"Templates"|"Starred"|"Unsorted"|"Tags"|"Settings";
+type Page="Home"|"All Docs"|"Tasks"|"Calendar"|"Connections"|"LLM Lab"|"Shared with Me"|"Templates"|"Starred"|"Unsorted"|"Tags"|"Settings";
 type QuickDocument={id:string;title:string;folder:string;isTemplate?:boolean;dailyNoteDate?:string};
 type Item={id:string;title:string;detail:string;group:"Views"|"Documents";Icon:LucideIcon;action:()=>void};
 type Props={documents:QuickDocument[];onNavigate:(page:Page)=>void;onOpenDocument:(id:string)=>void;onOpenToday:()=>void;onClose:()=>void};
