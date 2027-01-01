@@ -115,7 +115,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
 
  if(!loaded)return <div className="block-loading">Loading document blocks…</div>;
  return <div className="block-editor">
-  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device"}</span>{saveStatus==="error"&&supabase&&workspaceId&&<button type="button" onClick={()=>setRetryCount(value=>value+1)}>Retry sync</button>}</div>
+  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device"}</span>{saveStatus==="error"&&supabase&&workspaceId&&<button type="button" onClick={()=>{save(blocks);setRetryCount(value=>value+1);}}>Retry save</button>}</div>
   {blocks.map((block,index)=>{
    const options=slashSuggestion?.blockId===block.id?slashOptions(slashSuggestion.query):[];
    const style={fontWeight:block.marks?.bold?700:undefined,fontStyle:block.marks?.italic?"italic":undefined,textDecoration:block.marks?.underline?"underline":undefined,textAlign:block.alignment??"left"} as const;
