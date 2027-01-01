@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowDown,ArrowUp,Plus,Trash2,GripVertical} from "lucide-react";
+import {ArrowDown,ArrowUp,Plus,Trash2,GripVertical,Sparkles,X,LoaderCircle,Check,RefreshCw} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {CollectionBlock,createCollectionData,type CollectionData} from "@/components/CollectionBlock";
 
@@ -11,7 +11,7 @@ type SlashSuggestion={blockId:string;query:string};
 type SlashCommand={key:string;label:string;description:string;type:BlockType;collectionType?:"table"|"gallery"|"kanban"};
 type FocusRequest={id:string;caret:number};
 type ExternalCommand={id:string;action:"insert"|"format"|"insertText";value:string};
-type EditorProps={documentId:string;workspaceId:string|null;initialText:string;knownTags?:string[];onTextChange?:(documentId:string,text:string)=>void;externalCommand?:ExternalCommand|null;};
+type EditorProps={documentId:string;workspaceId:string|null;initialText:string;knownTags?:string[];onTextChange?:(documentId:string,text:string)=>void;externalCommand?:ExternalCommand|null;onOpenAiSettings?:()=>void;};
 const slashCommands:SlashCommand[]=[
  {key:"text",label:"Text",description:"Start a paragraph",type:"paragraph"},
  {key:"h1",label:"Heading 1",description:"Large section heading",type:"heading1"},
@@ -32,7 +32,7 @@ const makeBlock=(type:BlockType="paragraph"):Block=>({id:crypto.randomUUID(),typ
 function isSafeImageUrl(value:string){try{const parsed=new URL(value);return parsed.protocol==="https:"||parsed.protocol==="http:";}catch{return false;}}
 function numberedOrdinal(blocks:Block[],index:number){let count=1;for(let i=index-1;i>=0&&blocks[i].type==="numbered";i--)count++;return count;}
 
-export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],onTextChange,externalCommand}:EditorProps){
+export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],onTextChange,externalCommand,onOpenAiSettings}:EditorProps){
  const [blocks,setBlocks]=useState<Block[]>(()=>[{id:"local-first",type:"paragraph",text:initialText}]);
  const [loaded,setLoaded]=useState(false),[dirty,setDirty]=useState(false);
  const [saveStatus,setSaveStatus]=useState<"local"|"saving"|"saved"|"error">("local");
@@ -42,6 +42,14 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  const [tagSuggestion,setTagSuggestion]=useState<TagSuggestion|null>(null),[slashSuggestion,setSlashSuggestion]=useState<SlashSuggestion|null>(null);
  const [slashIndex,setSlashIndex]=useState(0),[focusRequest,setFocusRequest]=useState<FocusRequest|null>(null),[focusedBlockId,setFocusedBlockId]=useState<string|null>(null);
  const lastCommandId=useRef<string|null>(null);
+ const selectedRangeRef=useRef<{blockId:string;start:number;end:number}|null>(null);
+ const [hasSelection,setHasSelection]=useState(false);
+ const [aiWriterOpen,setAiWriterOpen]=useState(false);
+ const [aiMode,setAiMode]=useState<"Write"|"Refine"|"Shorten"|"Elaborate"|"Summarize"|"Continue">("Write");
+ const [aiInstruction,setAiInstruction]=useState("");
+ const [aiResult,setAiResult]=useState("");
+ const [aiBusy,setAiBusy]=useState(false);
+ const [aiError,setAiError]=useState("");
 
  const detectTag=(blockId:string,text:string,cursor:number):TagSuggestion|null=>{const match=text.slice(0,cursor).match(/(^|[^\w#])#([A-Za-z0-9_/-]*)$/);if(!match)return null;return {blockId,start:cursor-match[2].length-1,end:cursor,query:match[2].toLowerCase()};};
  const detectSlash=(blockId:string,text:string,cursor:number):SlashSuggestion|null=>{if(cursor!==text.length)return null;const match=text.match(/^\/([a-z]*)$/i);if(!match)return null;return {blockId,query:match[1].toLowerCase()};};
@@ -62,6 +70,53 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
   }
   const key=value as keyof TextMarks;
   if(key==="bold"||key==="italic"||key==="underline")update(targetId,{marks:{...target.marks,[key]:!target.marks?.[key]}});
+ };
+ const openAiWriter=(mode:"Write"|"Refine"|"Shorten"|"Elaborate"|"Summarize"|"Continue")=>{setAiMode(mode);setAiInstruction(mode==="Write"?"Write a clear, useful passage about: ":mode==="Refine"?"Improve clarity and flow without changing the meaning.":mode==="Shorten"?"Make the selected or current text shorter while preserving key information.":mode==="Elaborate"?"Expand the selected or current text with useful detail.":mode==="Summarize"?"Summarize the selected or current text into the key points.":"Continue the text naturally from where it ends.");setAiResult("");setAiError("");setAiWriterOpen(true);};
+ const runAiWriter=async()=>{
+  const key=(()=>{try{return sessionStorage.getItem("oc-agent-api-key")||localStorage.getItem("oc-agent-api-key")||"";}catch{return "";}})();
+  const model=(()=>{try{return localStorage.getItem("oc-agent-model")||"";}catch{return "";}})();
+  const endpoint=(()=>{try{return (localStorage.getItem("oc-agent-base-url")||"https://integrate.api.nvidia.com/v1").trim().replace(/\\/+$/,"");}catch{return "https://integrate.api.nvidia.com/v1";}})();
+  if(!key||!model){setAiError("Configure your Brain API key and model in AI & Voice settings first.");return;}
+  const selection=selectedRangeRef.current;
+  const selectedBlock=selection?blocks.find(block=>block.id===selection.blockId):undefined;
+  const targetText=selectedBlock&&selection?selectedBlock.text.slice(selection.start,selection.end):blocks.filter(block=>["paragraph","heading1","heading2","bullet","numbered","checklist","quote","code"].includes(block.type)).map(block=>block.text).filter(Boolean).join("\n");
+  const documentContext=blocks.filter(block=>["paragraph","heading1","heading2","bullet","numbered","checklist","quote","code"].includes(block.type)).map(block=>block.text).filter(Boolean).join("\n").slice(0,10000);
+  const instruction=aiInstruction.trim();
+  if(aiMode==="Write"&&!instruction){setAiError("Describe what you want the AI to write.");return;}
+  setAiBusy(true);setAiError("");setAiResult("");
+  const task=aiMode==="Write"?"Write new document content":aiMode==="Refine"?"Refine the text":aiMode==="Shorten"?"Shorten the text":aiMode==="Elaborate"?"Elaborate on the text":aiMode==="Summarize"?"Summarize the text":"Continue the text";
+  const userPrompt="Task: "+task+".\nInstructions: "+(instruction||"Use your best judgement.")+"\n\nTarget text:\n"+(targetText||"(No text selected.)")+"\n\nDocument title: "+documentId+"\nDocument context:\n"+documentContext+"\n\nReturn only the resulting text. Do not add commentary, markdown fences, or an explanation.";
+  try{
+   const response=await fetch("/api/agent/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({endpoint,request:{model,messages:[{role:"system",content:"You are OpenCraft Writer, an expert editor. Follow the user's operation exactly, preserve factual meaning, do not invent facts, and return only the revised or newly written text."},{role:"user",content:userPrompt}],temperature:0.35,max_tokens:2200,stream:false}})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload?.error?.message||(typeof payload?.error==="string"?payload.error:"")||payload?.message||("AI Writer returned HTTP "+response.status));
+   const raw=payload?.choices?.[0]?.message?.content;
+   const output=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part.text||"").join(""):String(raw??"");
+   if(!output.trim())throw new Error("The Brain returned an empty response.");
+   setAiResult(output.trim());
+  }catch(error){setAiError(error instanceof Error?error.message:"AI Writer could not complete this request.");}
+  finally{setAiBusy(false);}
+ };
+ const applyAiResult=(replaceTarget:boolean)=>{
+  const output=aiResult.trim();if(!output)return;
+  const paragraphs=output.split(/\\n{2,}/).map(text=>text.trim()).filter(Boolean).map(text=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text}));
+  if(!paragraphs.length)return;
+  const selection=selectedRangeRef.current;
+  const target=selection?blocks.find(block=>block.id===selection.blockId):undefined;
+  if(replaceTarget&&selection&&target){
+   const nextText=target.text.slice(0,selection.start)+output+target.text.slice(selection.end);
+   save(blocks.map(block=>block.id===target.id?{...block,text:nextText}:block));
+  }else if(replaceTarget){
+   const textTypes=["paragraph","heading1","heading2","bullet","numbered","checklist","quote","code"];
+   const next:Block[]=[];let inserted=false;
+   for(const block of blocks){
+    if(textTypes.includes(block.type)){if(!inserted){next.push(...paragraphs);inserted=true;}continue;}
+    next.push(block);
+   }
+   if(!inserted)next.push(...paragraphs);
+   save(next);
+  }else save([...blocks,...paragraphs]);
+  setAiWriterOpen(false);setAiResult("");setAiInstruction("");
  };
  const move=(id:string,direction:-1|1)=>{const index=blocks.findIndex(block=>block.id===id),target=index+direction;if(index<0||target<0||target>=blocks.length)return;const next=[...blocks];[next[index],next[target]]=[next[target],next[index]];save(next);};
  const remove=(id:string)=>{const index=blocks.findIndex(block=>block.id===id),next=blocks.filter(block=>block.id!==id);if(!next.length){const empty=makeBlock();save([empty]);setFocusRequest({id:empty.id,caret:0});return;}save(next);const target=next[Math.max(0,index-1)];setFocusRequest({id:target.id,caret:target.text.length});};
@@ -116,6 +171,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  if(!loaded)return <div className="block-loading">Loading document blocks…</div>;
  return <div className="block-editor">
   <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device"}</span>{saveStatus==="error"&&<button type="button" onClick={()=>{save(blocks);setRetryCount(value=>value+1);}}>Retry save</button>}</div>
+  <div className="block-ai-toolbar"><span><Sparkles size={14}/> AI tools</span>{(["Write","Refine","Shorten","Elaborate","Summarize","Continue"] as const).map(mode=><button type="button" key={mode} onClick={()=>openAiWriter(mode)}>{mode}</button>)}</div>
   {blocks.map((block,index)=>{
    const options=slashSuggestion?.blockId===block.id?slashOptions(slashSuggestion.query):[];
    const style={fontWeight:block.marks?.bold?700:undefined,fontStyle:block.marks?.italic?"italic":undefined,textDecoration:block.marks?.underline?"underline":undefined,textAlign:block.alignment??"left"} as const;
@@ -125,6 +181,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
      {block.type==="checklist"&&<input type="checkbox" checked={!!block.checked} onChange={event=>update(block.id,{checked:event.target.checked})}/>}
      <textarea data-block-id={block.id} rows={block.type==="heading1"||block.type==="heading2"?1:2} value={block.text} style={style}
       onFocus={()=>setFocusedBlockId(block.id)}
+      onSelect={event=>{const start=event.currentTarget.selectionStart,end=event.currentTarget.selectionEnd;if(end>start){selectedRangeRef.current={blockId:block.id,start,end};setHasSelection(true);}else if(selectedRangeRef.current?.blockId===block.id){selectedRangeRef.current=null;setHasSelection(false);}}}
       onChange={event=>{update(block.id,{text:event.target.value});const cursor=event.target.selectionStart;setTagSuggestion(detectTag(block.id,event.target.value,cursor));setSlashSuggestion(detectSlash(block.id,event.target.value,cursor));setSlashIndex(0);}}
       onClick={event=>{setFocusedBlockId(block.id);const text=event.currentTarget.value,cursor=event.currentTarget.selectionStart;setTagSuggestion(detectTag(block.id,text,cursor));setSlashSuggestion(detectSlash(block.id,text,cursor));}}
       onKeyUp={event=>{if(event.key!=="Enter"&&event.key!=="Tab"&&event.key!=="Escape"&&event.key!=="ArrowDown"&&event.key!=="ArrowUp"){const text=event.currentTarget.value,cursor=event.currentTarget.selectionStart;setTagSuggestion(detectTag(block.id,text,cursor));setSlashSuggestion(detectSlash(block.id,text,cursor));}}}
@@ -140,6 +197,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
     </div>}
    </div>;
   })}
+  {aiWriterOpen&&<div className="block-ai-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!aiBusy)setAiWriterOpen(false);}}><section className="block-ai-dialog" role="dialog" aria-modal="true" aria-label="AI Writer"><header><span><Sparkles size={17}/> AI Writer</span><button type="button" onClick={()=>setAiWriterOpen(false)} disabled={aiBusy} aria-label="Close"><X size={17}/></button></header><div className="block-ai-modes">{(["Write","Refine","Shorten","Elaborate","Summarize","Continue"] as const).map(mode=><button type="button" key={mode} className={aiMode===mode?"selected":""} onClick={()=>{setAiMode(mode);setAiResult("");setAiError("");}}>{mode}</button>)}</div><label className="block-ai-instruction">What should the AI do?<textarea rows={3} value={aiInstruction} onChange={event=>setAiInstruction(event.target.value)} placeholder="Describe what you want to write or how to improve the text…"/></label><p className="block-ai-context">{hasSelection?"Selected text will be the primary target.":"No text selected. The AI will use the document text as context; the original stays untouched until you apply a result."}</p>{aiError&&<p className="block-ai-error" role="alert">{aiError}</p>}{aiResult&&<><label className="block-ai-result-label">Review the suggestion<textarea rows={9} value={aiResult} onChange={event=>setAiResult(event.target.value)}/></label><p className="block-ai-review">Nothing changes in your document until you choose an apply action.</p></>}<footer><button type="button" className="secondary" onClick={()=>void runAiWriter()} disabled={aiBusy}>{aiBusy?<LoaderCircle className="ai-spin" size={14}/>:<RefreshCw size={14}/>} {aiBusy?"Generating…":"Generate"}</button>{aiResult&&<><button type="button" className="secondary" onClick={()=>applyAiResult(false)}>Insert at end</button><button type="button" onClick={()=>applyAiResult(true)}><Check size={14}/>{hasSelection?"Replace selection":"Replace document text"}</button></>}</footer></section></div>}
   <div className="block-add-row"><button type="button" onClick={()=>add()}><Plus size={14}/> Add text</button><button type="button" onClick={()=>add("heading1")}>Heading</button><button type="button" onClick={()=>add("checklist")}>Checklist</button><button type="button" onClick={()=>add("bullet")}>Bullet</button><button type="button" onClick={()=>add("numbered")}>Numbered</button><button type="button" onClick={()=>add("quote")}>Quote</button><button type="button" onClick={()=>add("code")}>Code</button><button type="button" onClick={()=>add("divider")}>Divider</button><button type="button" onClick={()=>add("image")}>Image</button><button type="button" onClick={()=>add("collection")}>Collection</button></div>
  </div>;
 }
