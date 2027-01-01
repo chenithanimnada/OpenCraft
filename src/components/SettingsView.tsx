@@ -343,7 +343,7 @@ export function SettingsView(props:Props) {
           </section>
         </>}
 
-        {tab==="AI & Voice"&&<AISettingsPanel/>
+        {tab==="AI & Voice"&&<AISettingsPanel/>}
 
         {tab==="Advanced"&&<>
           <h2>Advanced</h2>
