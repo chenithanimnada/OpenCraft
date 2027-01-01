@@ -414,7 +414,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
    setApiHistory(transcript);
    const assistantText=finalAnswer.trim()||"I could not produce a final response.";
    setMessages(current=>[...current,{role:"assistant",content:assistantText,activities:toolEvents}]);
-   if(autoSpeak&&"speechSynthesis" in window){window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(assistantText.replace(/[\x60*_~|#]/g," "));utterance.lang=navigator.language||"en-US";utterance.onend=()=>setSpeakingIndex(null);utterance.onerror=()=>setSpeakingIndex(null);setSpeakingIndex(messages.length+1);window.speechSynthesis.speak(utterance);}
+   if(autoSpeak)void toggleSpeech(assistantText,messages.length+1);
   }catch(cause){
    setError(cause instanceof Error?cause.message:"The agent request failed. Check the provider key, endpoint, model and browser CORS permissions.");
   }finally{setBusy(false);}
