@@ -228,7 +228,7 @@ export function SettingsView(props:Props) {
 
         {tab==="My Spaces"&&<>
           <h2>My Spaces</h2>
-          <p className="craft-settings-note">Separate spaces keep documents, tasks, folders and tags organized independently.</p>
+          <p className="craft-settings-note">Each space has its own documents and tasks.</p>
           <section className="craft-settings-section">
             <div className="craft-settings-section-header"><h3>Your Spaces</h3><span className="craft-settings-secondary">{spaces.length} total</span></div>
             {spaces.length===0?<EmptyPage message="No spaces are available for this account yet."/>:<div className="craft-spaces-list">{spaces.map(space=><div className={"craft-space-list-row"+(space.id===currentSpaceId?" is-current":"")} key={space.id}><span className="craft-settings-space-icon">{space.name.slice(0,1).toUpperCase()}</span><span className="craft-settings-space-name"><b>{space.name}</b><small>{space.role}</small></span>{space.id===currentSpaceId?<span className="craft-settings-current">Current</span>:<button type="button" className="craft-settings-link" onClick={()=>onSwitchSpace(space.id)}>Switch <ChevronRight size={14}/></button>}</div>)}</div>}
@@ -255,13 +255,13 @@ export function SettingsView(props:Props) {
 
 {tab==="Tags"&&<>
           <h2>Tags</h2>
-          <p className="craft-settings-note">Changing these settings won't affect other members' settings.</p>
+          <p className="craft-settings-note">These settings apply only to your account.</p>
           <section className="craft-settings-section">
             <SettingRow title="Use Tags" description="Recognize hashtags in your documents and tasks." action={<Switch checked={tagsEnabled} onChange={onTagsEnabledChange} label="Use Tags"/>}/>
           </section>
           <section className="craft-settings-section">
             <h3>Ignore List</h3>
-            <p className="craft-settings-note">Anything here stays out of your tag list, even with a hashtag.</p>
+            <p className="craft-settings-note">Matching tags are ignored.</p>
             <SettingRow title="Hex Color Value" action={<Switch checked={ignoreHexTags} onChange={onIgnoreHexTagsChange} label="Ignore hex color values"/>}/>
             <SettingRow title="Numbers" action={<Switch checked={ignoreNumberTags} onChange={onIgnoreNumberTagsChange} label="Ignore number-only tags"/>}/>
             {ignoreList.map(rule=><div className="craft-tag-ignore-item" key={rule}><span>#{rule}</span><button type="button" onClick={()=>onRemoveIgnoreRule(rule)} aria-label={"Remove "+rule}>×</button></div>)}
@@ -306,7 +306,7 @@ export function SettingsView(props:Props) {
 
         {tab==="Published Content"&&<>
           <h2>Published Content</h2>
-          <p className="craft-settings-note">Share a read-only version of a document with anyone who has its link.</p>
+          <p className="craft-settings-note">Anyone with the link can view a published page.</p>
           {canPublish&&<section className="craft-settings-section">
             <h3>Publish a Document</h3>
             <form className="craft-publish-form" onSubmit={submitPublish}>
@@ -346,7 +346,7 @@ export function SettingsView(props:Props) {
           <h2>Assistant</h2>
           <section className="craft-settings-section">
             <h3>Preferences</h3>
-            <EmptyPage message="Assistant preferences are not connected in OpenCraft yet."/>
+            <EmptyPage message="No assistant preferences yet."/>
           </section>
         </>}
 
@@ -354,7 +354,7 @@ export function SettingsView(props:Props) {
           <h2>Advanced</h2>
           <section className="craft-settings-section">
             <h3>Advanced Settings</h3>
-            <EmptyPage message="No additional advanced settings are available in OpenCraft yet."/>
+            <EmptyPage message="No advanced settings yet."/>
           </section>
         </>}
 

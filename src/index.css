@@ -3201,3 +3201,13 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .automation-developer{margin-top:14px}
 .automation-developer pre{max-width:100%;overflow:auto}
 @media(max-width:700px){.automation-goal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.automation-provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.automation-connected-state{display:none}.automation-heading{align-items:flex-start;flex-direction:column}.automation-heading>button{width:100%;justify-content:center}}
+
+/* Quiet workspace refinements */
+.nav-icon{width:21px;height:21px;border:0;border-radius:6px;background:transparent!important;color:var(--text-tertiary)!important}
+.nav-item.active .nav-icon{background:var(--accent-soft)!important;color:var(--accent-strong)!important}
+.home-heading{margin-bottom:22px}
+.home-today-card{padding:14px 16px}
+.home-content-grid{gap:28px}
+.connections-quick-card{gap:7px}
+.connections-quick-card>p{min-height:0}
+.automation-connections{padding:16px}

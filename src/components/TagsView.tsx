@@ -84,7 +84,7 @@ export function TagsView({
     {visibleDocuments.length===0?<div className="tags-empty">
       <TagIcon size={23}/>
       <span>{selectedTag?"No documents with this tag yet.":"No tags yet"}</span>
-      {!selectedTag&&<small>Type # in a document to create a tag.</small>}
+      {!selectedTag&&<small>Add tags with # in a document.</small>}
     </div>:<div className="tags-document-grid">
       {visibleDocuments.map(doc=><article className="tags-document-card" key={doc.id}>
         <button type="button" className="tags-document-open" onClick={()=>doc.kind==="task"?onOpenTask(doc.id):onOpenDocument(doc.id)}>

@@ -28,7 +28,7 @@ export function TasksView({tasks,onToggleTask,onAddTask,onUpdateTask}:Props){
  function changeDensity(next:Density){setDensity(next);localStorage.setItem("oc-tasks-density",next);}
  function openComposer(){setTaskTitle("");setTaskDate(tab==="Today"?todayKey:tab==="Upcoming"?tomorrowKey:"");setAddingTask(true);}
  function submitTask(event:FormEvent<HTMLFormElement>){event.preventDefault();const title=taskTitle.trim();if(!title)return;onAddTask(title,taskDate||undefined);setTaskTitle("");setTaskDate("");setAddingTask(false);}
- const emptyCopy=tab==="Today"?"You are all done for today!":tab==="Upcoming"?"No scheduled tasks. Add dates to tasks to keep things on track.":tab==="Inbox"?"Your inbox is empty.":"No tasks yet.";
+ const emptyCopy=tab==="Today"?"You are all done for today!":tab==="Upcoming"?"No upcoming tasks.":tab==="Inbox"?"Your inbox is empty.":"No tasks yet.";
  return <section className="tasks-view">
   <div className="tasks-page-heading"><h1>Tasks</h1><Button onClick={openComposer}><Plus size={14}/> Add Task</Button></div>
   <div className="tasks-toolbar"><Tabs value={tab} onValueChange={changeTab}><TabsList className="tasks-tabs-list"><TabsTrigger value="Inbox" className="tasks-tab-trigger">Inbox</TabsTrigger><TabsTrigger value="Today" className="tasks-tab-trigger">Today</TabsTrigger><TabsTrigger value="Upcoming" className="tasks-tab-trigger">Upcoming</TabsTrigger><TabsTrigger value="All" className="tasks-tab-trigger">All</TabsTrigger></TabsList></Tabs>
@@ -48,7 +48,7 @@ export function TasksView({tasks,onToggleTask,onAddTask,onUpdateTask}:Props){
       <label>Reminder<input type="datetime-local" value={dateTimeLocalValue(task.reminderAt)} onChange={event=>{const value=event.target.value;onUpdateTask(task.id,{reminderAt:value?new Date(value).toISOString():undefined});}}/></label>
       <label>Repeat<select value={task.repeatRule?.frequency||""} onChange={event=>{const frequency=event.target.value as RepeatFrequency|"";onUpdateTask(task.id,{repeatRule:frequency?{frequency,interval:task.repeatRule?.interval||1}:undefined});}}><option value="">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
       {task.repeatRule&&<label>Every<input type="number" min="1" max="99" value={task.repeatRule.interval||1} onChange={event=>onUpdateTask(task.id,{repeatRule:{...task.repeatRule!,interval:Math.max(1,Number(event.target.value)||1)}})}/></label>}
-      {task.repeatRule&&!task.dueDate&&<small>Add a scheduled date to generate the next occurrence when completed.</small>}
+      {task.repeatRule&&!task.dueDate&&<small>Set a date for the next repeat.</small>}
      </div></details>
     </div>)}</section>)}
    <button type="button" className="tasks-add-inline" onClick={openComposer}><Plus size={14}/>Add Task</button>
