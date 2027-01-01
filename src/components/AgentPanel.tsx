@@ -414,7 +414,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
      }else if(type==="output.transcript.delta"||type==="input.transcription.delta"){
       const id=String(data.transcript_id||"current");
       const entry=liveTranscriptMapRef.current.get(id)||{source:type.startsWith("input.")?"user" as const:"model" as const,text:""};
-      entry.text+=String(data.delta||data.text||"");
+      entry.text+=String(data.text||data.delta||"");
       liveTranscriptMapRef.current.set(id,entry);
       setLiveTranscript(items=>{
        const existing=items.findIndex(item=>item.id===id);
@@ -424,10 +424,8 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
       });
      }else if(type==="output.transcript.stop"||type==="input.transcription.stop"){
       const id=String(data.transcript_id||"current");
-      const entry=liveTranscriptMapRef.current.get(id);
-      if(entry&&entry.text.trim())appendLiveCaption(entry.source,entry.text);
       liveTranscriptMapRef.current.delete(id);
-     }else if(type==="interaction.complete"){
+     }else if(type==="interaction.completed"){
       setLiveStatus("Live session completed.");
       closeLiveResources();setLiveActive(false);setLiveBusy(false);
      }else if(type==="interaction.requires_reconnection"){
@@ -575,6 +573,15 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
    </header>
    {showHistory&&<section className="agent-library-drawer"><div className="agent-library-tabs"><b>Recent chats</b><span>{savedAnswers.length} saved answers</span></div>{chatSessions.length===0?<p className="agent-library-empty">Your conversations will appear here.</p>:chatSessions.map(session=><div className={"agent-history-row"+(session.id===activeChatId?" active":"")} key={session.id}><button type="button" onClick={()=>openChat(session)}><b>{session.title}</b><small>{new Date(session.updatedAt).toLocaleString()} · {session.messages.length} messages</small></button><button type="button" title="Rename" onClick={()=>renameChat(session)}>Rename</button><button type="button" title="Delete" onClick={()=>deleteChat(session.id)}>×</button></div>)}<div className="agent-library-tabs saved"><b>Saved answers</b></div>{savedAnswers.length===0?<p className="agent-library-empty">Save an answer to keep it here.</p>:savedAnswers.map(item=><div className="agent-history-row" key={item.id}><button type="button" onClick={()=>{setMessages(current=>[...current,{role:"assistant",content:item.content}]);setShowHistory(false);}}><b>{item.title}</b><small>{new Date(item.createdAt).toLocaleDateString()}</small></button><button type="button" title="Delete saved answer" onClick={()=>removeSaved(item.id)}>×</button></div>)}</section>}
    <section className="agent-config-summary"><span><b>Brain</b><small>{model.trim()||"Not configured"}</small></span><button type="button" onClick={onOpenAiSettings}>AI settings</button></section>
+   <section className={"agent-live-card"+(liveActive?" active":"")}>
+    <div className="agent-live-heading"><span><Mic size={15}/><b>Live dialogue</b></span><small>{liveActive?"Connected":liveBusy?"Starting…":"Off"}</small></div>
+    <p>Real-time Gemini voice conversation. Uses WebRTC; microphone access starts only when you press Start Live.</p>
+    <div className="agent-live-actions">{liveActive?<button type="button" className="stop" onClick={stopLiveDialog}><VolumeX size={14}/> End Live</button>:<button type="button" onClick={()=>void startLiveDialog()} disabled={liveBusy||busy}>{liveBusy?<LoaderCircle className="nim-spin" size={14}/>:<Mic size={14}/>} {liveBusy?"Connecting…":"Start Live"}</button>}<button type="button" className="settings" onClick={onOpenAiSettings}>Settings</button></div>
+    {liveStatus&&<p className="agent-live-status" role="status">{liveStatus}</p>}
+    {liveError&&<p className="agent-live-error" role="alert">{liveError}</p>}
+    {liveTranscript.length>0&&<div className="agent-live-captions" aria-live="polite">{liveTranscript.slice(-6).map(item=><p key={item.id} className={item.source}><b>{item.source==="user"?"You":"Gemini"}</b><span>{item.text}</span></p>)}</div>}
+    <audio ref={liveAudioRef} autoPlay playsInline/>
+   </section>
    <section className="agent-tool-controls">
     <details className="agent-permissions">
      <summary><span><Wrench size={13}/><b>Tools</b></span></summary>
