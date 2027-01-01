@@ -32,7 +32,7 @@ export function AISettingsPanel(){
  const liveStatus="Live dialogue requires a Google Cloud OAuth/ADC session. A standard Gemini API key or NVIDIA key cannot authenticate the bidirectional Live WebSocket.";
  const [saving,setSaving]=useState(false);
  const normalizedEndpoint=brainEndpoint.trim().replace(/\/+$/,"");
- const canShareBrainKey=/aiplatform\.googleapis\.com|generativelanguage\.googleapis\.com/i.test(normalizedEndpoint);
+ const canShareBrainKey=/aiplatform\.googleapis\.com/i.test(normalizedEndpoint);
  const save=()=>{
   try{
    storeKey(BRAIN_KEY,brainKey.trim(),brainRemember);
