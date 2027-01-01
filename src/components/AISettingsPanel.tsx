@@ -24,7 +24,7 @@ export function AISettingsPanel(){
  const [testingBrain,setTestingBrain]=useState(false);
  const [brainStatus,setBrainStatus]=useState("");
  const [brainError,setBrainError]=useState("");
- const [ttsEngine,setTtsEngine]=useState(()=>readText(TTS_ENGINE,"browser"));
+ const [ttsEngine,setTtsEngine]=useState(()=>{const value=readText(TTS_ENGINE,"browser");return value==="google-cloud"?"vertex-ai":value;});
  const [autoSpeak,setAutoSpeak]=useState(()=>readText(AUTO_SPEAK)==="true");
  const [ttsKey,setTtsKey]=useState(()=>readStoredKey(TTS_KEY));
  const [ttsRemember,setTtsRemember]=useState(()=>readText(TTS_REMEMBER)==="true"&&!!readStoredKey(TTS_KEY));
@@ -39,7 +39,7 @@ export function AISettingsPanel(){
  const liveStatus="Live dialogue requires a Google Cloud OAuth/ADC session. A standard Gemini API key or NVIDIA key cannot authenticate the bidirectional Live WebSocket.";
  const [saving,setSaving]=useState(false);
  const normalizedEndpoint=brainEndpoint.trim().replace(/\/+$/,"");
- const canShareBrainKey=/aiplatform(\.(us|eu)\.rep)?\.googleapis\.com/i.test(normalizedEndpoint);
+ const canShareBrainKey=/generativelanguage\.googleapis\.com/i.test(normalizedEndpoint)&&/\/openai(?:\/|$)/i.test(normalizedEndpoint);
  const save=()=>{
   try{
    storeKey(BRAIN_KEY,brainKey.trim(),brainRemember);
@@ -65,10 +65,11 @@ export function AISettingsPanel(){
  const testTts=async()=>{
   const key=sharedBrainKey&&canShareBrainKey?brainKey.trim():ttsKey.trim();
   if(!key){setTtsStatus("Add a Google Cloud API key, or choose Browser speech.");return;}
-  if(!ttsProject.trim()){setTtsStatus("Enter the Google Cloud project ID for Gemini TTS.");return;}
+  const provider=ttsEngine==="vertex-ai"?"vertex-ai":"gemini-api";
+  if(provider==="vertex-ai"&&!ttsProject.trim()){setTtsStatus("Enter the Google Cloud project ID for Vertex AI TTS.");return;}
   save();setTestingTts(true);setTtsStatus("");
   try{
-   const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({projectId:ttsProject.trim(),location:ttsLocation,model:ttsModel,voice:ttsVoice,style:ttsStyle,text:"OpenCraft text to speech is connected."})});
+   const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({provider,...(provider==="vertex-ai"?{projectId:ttsProject.trim(),location:ttsLocation}:{}),model:ttsModel,voice:ttsVoice,style:ttsStyle,text:"OpenCraft text to speech is connected."})});
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload?.error?.message||(typeof payload?.error==="string"?payload.error:"")||payload?.message||("Gemini TTS returned HTTP "+response.status));
    const parts=payload?.candidates?.[0]?.content?.parts||[];
@@ -103,17 +104,24 @@ export function AISettingsPanel(){
   <section className="ai-config-card">
    <header><span className="ai-config-icon voice"><Volume2 size={17}/></span><div><h3>Voice · Text to speech</h3><p>Choose how OpenCraft reads AI replies aloud.</p></div><span className="ai-config-badge ready">Available</span></header>
    <div className="ai-config-fields">
-    <label>Speech engine<select value={ttsEngine} onChange={event=>setTtsEngine(event.target.value)}><option value="browser">Built-in browser speech · Free</option><option value="google-cloud">Gemini 3.8 Flash TTS · Google Cloud</option></select></label>
+    <label>Speech engine<select value={ttsEngine} onChange={event=>setTtsEngine(event.target.value)}><option value="browser">Built-in browser speech · Free</option><option value="gemini-api">Gemini API · API key</option><option value="vertex-ai">Vertex AI · Google Cloud project</option></select></label>
     <label className="ai-remember"><input type="checkbox" checked={autoSpeak} onChange={event=>setAutoSpeak(event.target.checked)}/> Read new AI replies automatically</label>
-    {ttsEngine==="google-cloud"&&<>
-     <p className="ai-config-note">Gemini Cloud TTS is usage-billed to your Google Cloud project; Google currently lists no free monthly allowance for Gemini 3.8 TTS. The Test TTS button sends a billable sample request. Choose Browser speech to avoid Cloud TTS charges.</p>
-     <div className="ai-config-grid"><label>Google Cloud project ID<input value={ttsProject} onChange={event=>setTtsProject(event.target.value)} placeholder="your-google-cloud-project"/></label><label>Location<select value={ttsLocation} onChange={event=>setTtsLocation(event.target.value)}><option value="global">Global</option><option value="us">United States</option><option value="eu">European Union</option></select></label></div>
-     <label>Google Cloud API key<input type="password" autoComplete="off" value={ttsKey} onChange={event=>setTtsKey(event.target.value)} placeholder="Google Cloud API key for Gemini platform"/></label>
+    {ttsEngine==="gemini-api"&&<>
+     <p className="ai-config-note">Uses the Gemini Developer API. This can reuse the Brain key only when Brain is configured with Google's OpenAI-compatible endpoint. Gemini TTS usage is billable according to your Google AI project.</p>
+     <label>Google Gemini API key<input type="password" autoComplete="off" value={ttsKey} onChange={event=>setTtsKey(event.target.value)} placeholder="Google AI Studio / Gemini API key"/></label>
      <label className="ai-remember"><input type="checkbox" checked={ttsRemember} onChange={event=>setTtsRemember(event.target.checked)}/> Remember Google key on this device</label>
+     {canShareBrainKey&&<label className="ai-remember"><input type="checkbox" checked={sharedBrainKey} onChange={event=>setSharedBrainKey(event.target.checked)}/> Reuse the Brain's Gemini API key for TTS</label>}
+     {!canShareBrainKey&&<p className="ai-config-note">Your Brain endpoint is not Google's OpenAI-compatible Gemini endpoint, so the Brain key cannot be reused. Add a separate Gemini API key. NVIDIA keys do not work with Google APIs.</p>}
+    </>}
+    {ttsEngine==="vertex-ai"&&<>
+     <p className="ai-config-note">Uses Vertex AI in your Google Cloud project. This requires the Vertex AI API to be enabled, billing configured, and a credential authorized for model inference. Test TTS sends a billable sample request.</p>
+     <div className="ai-config-grid"><label>Google Cloud project ID<input value={ttsProject} onChange={event=>setTtsProject(event.target.value)} placeholder="your-google-cloud-project"/></label><label>Location<select value={ttsLocation} onChange={event=>setTtsLocation(event.target.value)}><option value="global">Global</option><option value="us">United States</option><option value="eu">European Union</option></select></label></div>
+     <label>Vertex AI API key<input type="password" autoComplete="off" value={ttsKey} onChange={event=>setTtsKey(event.target.value)} placeholder="Google Cloud API key"/></label>
+     <label className="ai-remember"><input type="checkbox" checked={ttsRemember} onChange={event=>setTtsRemember(event.target.checked)}/> Remember Google key on this device</label>
+    </>}
+    {ttsEngine!=="browser"&&<>
      <div className="ai-config-grid"><label>TTS model<select value={ttsModel} onChange={event=>setTtsModel(event.target.value)}><option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash-Lite TTS · Faster</option><option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS · Expressive</option></select></label><label>Voice<select value={ttsVoice} onChange={event=>setTtsVoice(event.target.value)}>{["Kore","Aoede","Charon","Fenrir","Puck","Leda","Orus","Zephyr"].map(voice=><option key={voice} value={voice}>{voice}</option>)}</select></label></div>
      <label>Speaking style (optional)<input value={ttsStyle} onChange={event=>setTtsStyle(event.target.value)} placeholder="Warm, clear, natural pace"/></label>
-     {canShareBrainKey&&<label className="ai-remember"><input type="checkbox" checked={sharedBrainKey} onChange={event=>setSharedBrainKey(event.target.checked)}/> Reuse Brain API key for Gemini TTS</label>}
-     {!canShareBrainKey&&<p className="ai-config-note">Your current Brain endpoint is not a Google Gemini endpoint, so its key cannot be reused here. Add a separate Google Cloud API key. The NVIDIA key will not work for Gemini TTS.</p>}
      <button type="button" className="secondary" onClick={()=>void testTts()} disabled={testingTts}>{testingTts?<LoaderCircle className="ai-spin" size={14}/>:<Volume2 size={14}/>} Test TTS</button>
     </>}
     {ttsEngine==="browser"&&<p className="ai-config-note">Uses speech available on this device. No API key or paid service is required. Voice quality and available languages depend on the browser and operating system.</p>}
@@ -129,7 +137,7 @@ export function AISettingsPanel(){
    <div className="ai-config-fields">
     <div className="ai-sharing-row"><span>Brain → document Writer / Refiner</span><b className="ai-sharing-ready">Shared automatically</b></div>
     <div className="ai-sharing-row"><span>Brain → Browser TTS</span><b className="ai-sharing-ready">No key required</b></div>
-    <div className="ai-sharing-row"><span>Brain → Gemini Cloud TTS</span><b>{canShareBrainKey?"Optional shared Google key":"Separate Google Cloud key"}</b></div>
+    <div className="ai-sharing-row"><span>Brain → Gemini API TTS</span><b>{canShareBrainKey?"Optional shared Gemini key":"Separate Google Gemini key"}</b></div>
     <div className="ai-sharing-row"><span>Brain → Gemini Live</span><b>Separate OAuth / ADC</b></div>
    </div>
   </section>
