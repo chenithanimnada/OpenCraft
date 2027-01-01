@@ -7,11 +7,10 @@ type ToolActivity={id:string;name:string;detail:string;status:"running"|"done"|"
 type ChatMessage={role:"user"|"assistant";content:string;activities?:ToolActivity[]};
 type ChatSession={id:string;title:string;messages:ChatMessage[];apiHistory:any[];updatedAt:number};
 type SavedAnswer={id:string;title:string;content:string;createdAt:number};
-type Model={id:string;name?:string};
-type Props={documentTitle:string;documentText:string;documents:AgentDoc[];onClose:()=>void;onInsert?:(value:string)=>void;onCreateTask:(title:string,dueDate?:string)=>void;onSaveNote?:(title:string,content:string)=>void;onCreateDocument?:(title:string,content:string)=>void};
+type Props={documentTitle:string;documentText:string;documents:AgentDoc[];onClose:()=>void;onOpenAiSettings:()=>void;onInsert?:(value:string)=>void;onCreateTask:(title:string,dueDate?:string)=>void;onSaveNote?:(title:string,content:string)=>void;onCreateDocument?:(title:string,content:string)=>void};
 type ToolCall={id:string;type:"function";function:{name:string;arguments:string}};
 const DEFAULT_URL="https://integrate.api.nvidia.com/v1";
-const KEY="oc-agent-api-key",MODEL="oc-agent-model",BASE="oc-agent-base-url",REMEMBER="oc-agent-remember";
+const KEY="oc-agent-api-key",MODEL="oc-agent-model",BASE="oc-agent-base-url";
 const CHAT_KEY="oc-agent-chat-history-v1",SAVED_KEY="oc-agent-saved-answers-v1";
 const readChatSessions=():ChatSession[]=>{try{const value=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}};
 const readSavedAnswers=():SavedAnswer[]=>{try{const value=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}};
@@ -246,12 +245,10 @@ function renderMessageContent(source:string):ReactNode{
  }
  return <div className="agent-markdown">{blocks}</div>;
 }
-export function AgentPanel({documentTitle,documentText,documents,onClose,onInsert,onCreateTask,onSaveNote,onCreateDocument}:Props){
+export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenAiSettings,onInsert,onCreateTask,onSaveNote,onCreateDocument}:Props){
  const [apiKey,setApiKey]=useState(readKey);
- const [remember,setRemember]=useState(()=>{try{return localStorage.getItem(REMEMBER)==="true"&&!!localStorage.getItem(KEY);}catch{return false;}});
  const [endpoint,setEndpoint]=useState(()=>{try{return localStorage.getItem(BASE)||DEFAULT_URL;}catch{return DEFAULT_URL;}});
  const [model,setModel]=useState(()=>{try{return localStorage.getItem(MODEL)||"";}catch{return "";}});
- const [models,setModels]=useState<Model[]>([]);
  const [workspaceEnabled,setWorkspaceEnabled]=useState(false);
  const [currentEnabled,setCurrentEnabled]=useState(false);
  const [webEnabled,setWebEnabled]=useState(true);
@@ -264,15 +261,13 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
  const [showHistory,setShowHistory]=useState(false);
  const [solveMode,setSolveMode]=useState(false);
  const [busy,setBusy]=useState(false);
- const [loadingModels,setLoadingModels]=useState(false);
  const [error,setError]=useState("");
  const [status,setStatus]=useState("");
  const [activities,setActivities]=useState<ToolActivity[]>([]);
- const [showSettings,setShowSettings]=useState(()=>!readKey());
  const [taskActionsEnabled,setTaskActionsEnabled]=useState(false);
  const [documentActionsEnabled,setDocumentActionsEnabled]=useState(false);
  const [webhookActionsEnabled,setWebhookActionsEnabled]=useState(false);
- const [autoSpeak,setAutoSpeak]=useState(false);
+ const [autoSpeak,setAutoSpeak]=useState(()=>{try{return localStorage.getItem("oc-ai-auto-speak")==="true";}catch{return false;}});
  const [speakingIndex,setSpeakingIndex]=useState<number|null>(null);
  const [voiceListening,setVoiceListening]=useState(false);
  const recognitionRef=useRef<any>(null);
@@ -319,31 +314,6 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
    setVoiceListening(true);recognition.start();
   }catch(cause){setVoiceListening(false);recognitionRef.current=null;setError(cause instanceof Error?cause.message:"Could not start microphone input. Check microphone permission.");}
  };
- const saveSettings=()=>{
-  try{
-   const key=apiKey.trim();
-   if(key){const storage=remember?localStorage:sessionStorage;storage.setItem(KEY,key);if(remember)sessionStorage.removeItem(KEY);else localStorage.removeItem(KEY);}
-   else{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY);}
-   localStorage.setItem(BASE,normalizeUrl(endpoint)||DEFAULT_URL);
-   localStorage.setItem(MODEL,model.trim());
-   localStorage.setItem(REMEMBER,remember?"true":"false");
-   setStatus("Provider settings saved on this device.");setError("");setShowSettings(false);
-  }catch{setError("Could not save settings in browser storage.");}
- };
- const loadModels=async()=>{
-  if(!apiKey.trim()){setError("Enter your provider API key first.");return;}
-  setLoadingModels(true);setError("");setStatus("");
-  try{
-   const response=await agentRequest("models",{endpoint:normalizeUrl(endpoint)||DEFAULT_URL},apiKey.trim());
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(payload?.error?.message||(typeof payload?.error==="string"?payload.error:"")||payload?.message||("Model list returned HTTP "+response.status));
-   const raw=Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.models)?payload.models:[];
-   const list:Model[]=raw.map((item:any)=>({id:String(item.id||item.name||""),name:item.name?String(item.name):undefined})).filter((item:Model)=>!!item.id);
-   setModels(list);if(!model&&list.length)setModel(list[0].id);
-   setStatus(list.length?list.length+" models loaded.":"Connected, but no models were listed. Enter a model ID manually.");
-  }catch(cause){setError(cause instanceof Error?cause.message:"Could not load models. Check the key, endpoint and browser CORS settings.");}
-  finally{setLoadingModels(false);}
- };
  const handleComposerKeyDown=(event:KeyboardEvent<HTMLTextAreaElement>)=>{
   if(event.key!=="Enter"||event.shiftKey||event.nativeEvent.isComposing)return;
   event.preventDefault();
@@ -352,8 +322,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
  const send=async(event?:FormEvent<HTMLFormElement>)=>{
   event?.preventDefault();const question=prompt.trim();
   if(!question||busy)return;
-  if(!apiKey.trim()){setError("Add your provider API key before using the agent.");setShowSettings(true);return;}
-  if(!model.trim()){setError("Load available models or enter a model ID.");setShowSettings(true);return;}
+  if(!apiKey.trim()||!model.trim()){setError("Configure the Brain API key and model in Settings → AI & Voice before chatting.");onOpenAiSettings();return;}
   if(!activeChatId)setActiveChatId(crypto.randomUUID());
   const configuredWebhooks=readAutomationConnections().filter(item=>item.enabled);
   const activeTools=toolDefinitions.filter((item:any)=>{
@@ -430,16 +399,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
     <div className="agent-header-actions"><button type="button" onClick={()=>setShowHistory(value=>!value)} title="Chat history">History ({chatSessions.length})</button><button type="button" onClick={newChat} title="New conversation">New chat</button><button type="button" onClick={onClose} aria-label="Close agent"><X size={18}/></button></div>
    </header>
    {showHistory&&<section className="agent-library-drawer"><div className="agent-library-tabs"><b>Recent chats</b><span>{savedAnswers.length} saved answers</span></div>{chatSessions.length===0?<p className="agent-library-empty">Your conversations will appear here.</p>:chatSessions.map(session=><div className={"agent-history-row"+(session.id===activeChatId?" active":"")} key={session.id}><button type="button" onClick={()=>openChat(session)}><b>{session.title}</b><small>{new Date(session.updatedAt).toLocaleString()} · {session.messages.length} messages</small></button><button type="button" title="Rename" onClick={()=>renameChat(session)}>Rename</button><button type="button" title="Delete" onClick={()=>deleteChat(session.id)}>×</button></div>)}<div className="agent-library-tabs saved"><b>Saved answers</b></div>{savedAnswers.length===0?<p className="agent-library-empty">Save an answer to keep it here.</p>:savedAnswers.map(item=><div className="agent-history-row" key={item.id}><button type="button" onClick={()=>{setMessages(current=>[...current,{role:"assistant",content:item.content}]);setShowHistory(false);}}><b>{item.title}</b><small>{new Date(item.createdAt).toLocaleDateString()}</small></button><button type="button" title="Delete saved answer" onClick={()=>removeSaved(item.id)}>×</button></div>)}</section>}
-   <section className="nim-assistant-config agent-config">
-    <div className="nim-assistant-config-heading"><b>AI provider</b><button type="button" onClick={()=>setShowSettings(value=>!value)}>{showSettings?"Hide settings":"Configure"}</button></div>
-    {showSettings&&<>
-     <label>API key<input type="password" autoComplete="off" value={apiKey} onChange={event=>setApiKey(event.target.value)} placeholder="Provider API key"/></label>
-     <div className="nim-assistant-config-row"><label>Model ID<input list="agent-model-list" value={model} onChange={event=>setModel(event.target.value)} placeholder="Load models or enter an ID"/><datalist id="agent-model-list">{models.map(item=><option key={item.id} value={item.id}>{item.name||item.id}</option>)}</datalist></label><button type="button" onClick={()=>void loadModels()} disabled={loadingModels||!apiKey.trim()}>{loadingModels?<LoaderCircle className="nim-spin" size={15}/>:"Load models"}</button></div>
-     <details className="nim-endpoint-settings"><summary>Advanced · OpenAI-compatible endpoint</summary><input value={endpoint} onChange={event=>setEndpoint(event.target.value)} placeholder={DEFAULT_URL}/><small>NVIDIA NIM is the default. Other OpenAI-compatible providers may work if they support function/tool calling and browser CORS.</small></details>
-     <label className="nim-remember-key"><input type="checkbox" checked={remember} onChange={event=>setRemember(event.target.checked)}/> Remember key on this device</label>
-     <div className="agent-settings-actions"><button type="button" onClick={saveSettings}>Save settings</button><small>Sent to your provider through OpenCraft. Not stored by our Worker.</small></div>
-    </>}
-   </section>
+   <section className="agent-config-summary"><span><b>Brain</b><small>{model.trim()||"Not configured"}</small></span><button type="button" onClick={onOpenAiSettings}>AI settings</button></section>
    <section className="agent-tool-controls">
     <details className="agent-permissions">
      <summary><span><Wrench size={13}/><b>Tools</b></span></summary>
@@ -450,7 +410,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
       <label><input type="checkbox" checked={taskActionsEnabled} onChange={event=>setTaskActionsEnabled(event.target.checked)}/><CheckCircle2 size={13}/> Allow task creation (confirmation still required)</label>
       <label><input type="checkbox" checked={documentActionsEnabled} onChange={event=>setDocumentActionsEnabled(event.target.checked)}/><BookOpen size={13}/> Allow document creation (confirmation still required)</label>
       <label><input type="checkbox" checked={webhookActionsEnabled} onChange={event=>setWebhookActionsEnabled(event.target.checked)}/><Wrench size={13}/> Allow connected automations (confirmation still required)</label>
-      <label><input type="checkbox" checked={autoSpeak} onChange={event=>setAutoSpeak(event.target.checked)}/><Volume2 size={13}/> Speak replies automatically</label>
+      <label><input type="checkbox" checked={autoSpeak} onChange={event=>{setAutoSpeak(event.target.checked);try{localStorage.setItem("oc-ai-auto-speak",event.target.checked?"true":"false");}catch{}}}/><Volume2 size={13}/> Speak replies automatically</label>
       <p className="agent-voice-note">Voice input uses the browser speech service and may require internet access. Review the transcript before sending.</p>
      </div>
     </details>
