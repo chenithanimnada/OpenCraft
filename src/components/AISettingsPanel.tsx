@@ -45,7 +45,7 @@ export function AISettingsPanel(){
    storeKey(BRAIN_KEY,brainKey.trim(),brainRemember);
    localStorage.setItem(BRAIN_BASE,normalizedEndpoint||DEFAULT_URL);localStorage.setItem(BRAIN_MODEL,brainModel.trim());localStorage.setItem(BRAIN_REMEMBER,brainRemember?"true":"false");
    storeKey(TTS_KEY,ttsKey.trim(),ttsRemember);localStorage.setItem(TTS_REMEMBER,ttsRemember?"true":"false");
-   localStorage.setItem(TTS_PROJECT,ttsProject.trim());localStorage.setItem(TTS_LOCATION,ttsLocation);localStorage.setItem(TTS_MODEL,ttsModel);localStorage.setItem(TTS_VOICE,ttsVoice);localStorage.setItem(TTS_STYLE,ttsStyle.trim());localStorage.setItem(TTS_ENGINE,ttsEngine);localStorage.setItem(AUTO_SPEAK,autoSpeak?"true":"false");localStorage.setItem("oc-ai-tts-share-brain-key",sharedBrainKey&&canShareBrainKey?"true":"false");
+   localStorage.setItem(TTS_PROJECT,ttsProject.trim());localStorage.setItem(TTS_LOCATION,ttsLocation);localStorage.setItem(TTS_MODEL,ttsModel);localStorage.setItem(TTS_VOICE,ttsVoice);localStorage.setItem(TTS_STYLE,ttsStyle.trim());localStorage.setItem(TTS_ENGINE,ttsEngine);localStorage.setItem(AUTO_SPEAK,autoSpeak?"true":"false");localStorage.setItem("oc-ai-tts-share-brain-key",ttsEngine==="gemini-api"&&sharedBrainKey&&canShareBrainKey?"true":"false");
    setSaving(true);setBrainError("");setTtsStatus("AI configuration saved on this device.");setBrainStatus("Saved");window.setTimeout(()=>setSaving(false),450);
   }catch{setSaving(false);setBrainError("Could not save AI settings. Check browser storage permissions.");}
  };
@@ -63,9 +63,9 @@ export function AISettingsPanel(){
  };
  const saveTts=()=>{save();};
  const testTts=async()=>{
-  const key=sharedBrainKey&&canShareBrainKey?brainKey.trim():ttsKey.trim();
-  if(!key){setTtsStatus("Add a Google Cloud API key, or choose Browser speech.");return;}
   const provider=ttsEngine==="vertex-ai"?"vertex-ai":"gemini-api";
+  const key=provider==="gemini-api"&&sharedBrainKey&&canShareBrainKey?brainKey.trim():ttsKey.trim();
+  if(!key){setTtsStatus(provider==="vertex-ai"?"Add a Vertex AI API key.":"Add a Google Gemini API key, or enable compatible Brain key sharing.");return;}
   if(provider==="vertex-ai"&&!ttsProject.trim()){setTtsStatus("Enter the Google Cloud project ID for Vertex AI TTS.");return;}
   save();setTestingTts(true);setTtsStatus("");
   try{
