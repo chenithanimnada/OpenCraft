@@ -101,7 +101,6 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
   const [monthsShown, setMonthsShown] = useState(0);
   const [showDailyNotes, setShowDailyNotes] = useState(true);
   const [showTasks, setShowTasks] = useState(true);
-  const [showEvents, setShowEvents] = useState(false);
 
   const today = new Date();
   today.setHours(12,0,0,0);
@@ -129,7 +128,6 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
         <div className="calendar-filters" role="group" aria-label="Calendar filters">
           <button type="button" className={"calendar-filter" + (showDailyNotes ? " is-selected" : "")} aria-pressed={showDailyNotes} onClick={() => setShowDailyNotes(value => !value)}><i/>Daily Notes</button>
           <button type="button" className={"calendar-filter" + (showTasks ? " is-selected" : "")} aria-pressed={showTasks} onClick={() => setShowTasks(value => !value)}><i/>Tasks</button>
-          <button type="button" className={"calendar-filter" + (showEvents ? " is-selected" : "")} aria-pressed={showEvents} onClick={() => setShowEvents(value => !value)}><i/>Events</button>
         </div>
       </div>
 
