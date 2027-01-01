@@ -308,12 +308,73 @@ async function sendInvite(request: Request, env: Env): Promise<Response> {
   return json({ emailSent: true });
 }
 
+
+const agentReadabilityStyles =
+  '<style id="opencraft-agent-readability">' +
+  '.agent-panel{width:min(560px,100vw);font-family:Inter,ui-sans-serif,system-ui,sans-serif}' +
+  '.agent-panel .nim-assistant-header{min-height:64px;padding-inline:20px}' +
+  '.agent-panel .nim-assistant-brand b{font-size:15px;letter-spacing:-.02em}' +
+  '.agent-panel .nim-assistant-config{padding:15px 20px 13px}' +
+  '.agent-panel .nim-assistant-config-heading b{font-size:13px}' +
+  '.agent-panel .nim-assistant-config-heading button{font-size:12px}' +
+  '.agent-panel .nim-assistant-config>label,.agent-panel .nim-assistant-config-row label{gap:6px;font-size:12px}' +
+  '.agent-panel .nim-assistant-config input:not([type=checkbox]){height:39px;padding-inline:11px;font-size:13px}' +
+  '.agent-panel .nim-assistant-config-row>button{min-height:39px;font-size:12px}' +
+  '.agent-panel .nim-endpoint-settings summary{font-size:11px}' +
+  '.agent-panel .nim-endpoint-settings small,.agent-panel .nim-privacy-note{font-size:10px;line-height:1.55}' +
+  '.agent-panel .nim-remember-key{font-size:11px!important}' +
+  '.agent-panel .agent-settings-actions button{min-height:33px;font-size:11px}' +
+  '.agent-panel .agent-settings-actions small{font-size:10px}' +
+  '.agent-panel .agent-tool-controls{padding:12px 20px;gap:9px}' +
+  '.agent-panel .agent-permissions>summary>span{font-size:12px}' +
+  '.agent-panel .agent-permissions>summary>small{font-size:10px}' +
+  '.agent-panel .agent-permission-content{gap:10px}' +
+  '.agent-panel .agent-permission-content>label{font-size:12px}' +
+  '.agent-panel .agent-permission-content>small{font-size:10px;line-height:1.5}' +
+  '.agent-panel .nim-assistant-messages{padding:19px 20px;gap:15px}' +
+  '.agent-panel .nim-message{max-width:100%;padding:14px 16px;border-radius:13px}' +
+  '.agent-panel .nim-message>small{font-size:10px;letter-spacing:.07em}' +
+  '.agent-panel .nim-message>p{margin:8px 0 0;font-size:14px;line-height:1.68;overflow-wrap:anywhere}' +
+  '.agent-panel .nim-message>p a{font-size:inherit;line-height:inherit}' +
+  '.agent-panel .agent-answer-actions{gap:8px;margin-top:12px}' +
+  '.agent-panel .agent-answer-actions button{min-height:32px;padding:0 10px;border-radius:7px;font-size:11px}' +
+  '.agent-panel .agent-activity{gap:7px;margin-top:9px;padding-top:8px;font-size:10px;line-height:1.5}' +
+  '.agent-panel .nim-loading{font-size:12px}' +
+  '.agent-panel .nim-error,.agent-panel .nim-status{margin-inline:18px;padding:9px 11px;font-size:11px;line-height:1.55}' +
+  '.agent-panel .nim-assistant-compose{padding:14px 18px 16px}' +
+  '.agent-panel .nim-assistant-compose textarea{min-height:82px;padding:12px;border-radius:10px;font-size:14px;line-height:1.55}' +
+  '.agent-panel .nim-assistant-compose>div{margin-top:9px}' +
+  '.agent-panel .nim-assistant-compose>div>span{font-size:10px}' +
+  '.agent-panel .nim-assistant-compose>div>button{min-height:36px;padding-inline:13px;font-size:12px}' +
+  '.agent-panel .nim-assistant-empty>b{font-size:17px}' +
+  '.agent-panel .nim-assistant-empty>div button{padding:8px 10px;font-size:11px}' +
+  '@media(max-width:520px){.agent-panel .nim-assistant-messages{padding:15px 12px}.agent-panel .nim-message{padding:12px 13px}.agent-panel .nim-assistant-compose textarea{font-size:16px}}' +
+  '</style>';
+
+async function addAgentReadability(response: Response, request: Request): Promise<Response> {
+  const contentType = response.headers.get("Content-Type") || "";
+  if (request.method !== "GET" || new URL(request.url).pathname !== "/" || !/text\/html/i.test(contentType)) return response;
+  const html = await response.text();
+  if (!/<\/head>/i.test(html)) return new Response(html, response);
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  headers.delete("Content-Encoding");
+  headers.delete("ETag");
+  headers.set("Cache-Control", "no-cache");
+  return new Response(html.replace(/<\/head>/i, agentReadabilityStyles + "</head>"), {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/health") return json({ ok: true, app: "OpenCraft" });
     if (url.pathname === "/api/send-invite") return sendInvite(request, env);
     if (url.pathname.startsWith("/api/agent/")) return agentApi(request);
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    return addAgentReadability(assetResponse, request);
   }
 };
