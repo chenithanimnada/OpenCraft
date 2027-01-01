@@ -195,8 +195,8 @@ export function ConnectionsView({documents}:Props) {
     {shareStatus&&<p className="connections-share-status" role="status">{shareStatus}</p>}
     {fallbackPrompt&&<textarea className="connections-fallback-prompt" aria-label="Prompt to copy into ChatGPT" value={fallbackPrompt} readOnly onFocus={event=>event.currentTarget.select()}/>}
     <details className="connections-advanced">
-      <summary>Advanced · Custom MCP and API drafts</summary>
-      <p>These are local configuration drafts only. Saving here does not create a live connection.</p>
+      <summary>Developer setup (optional)</summary>
+      <p>These are advanced local drafts for developers. Saving them does not create a live MCP server or API endpoint. Most people can ignore this section.</p>
       {section("MCP")}
       {section("API")}
     </details>
