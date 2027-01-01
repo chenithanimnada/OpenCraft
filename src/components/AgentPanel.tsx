@@ -291,8 +291,10 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
  const liveStreamRef=useRef<MediaStream|null>(null);
  const liveChannelRef=useRef<RTCDataChannel|null>(null);
  const liveAudioRef=useRef<HTMLAudioElement|null>(null);
+ const liveDisconnectTimerRef=useRef<number|null>(null);
  const liveTranscriptMapRef=useRef<Map<string,{source:"user"|"model";text:string}>>(new Map());
  const closeLiveResources=()=>{
+  if(liveDisconnectTimerRef.current!==null){window.clearTimeout(liveDisconnectTimerRef.current);liveDisconnectTimerRef.current=null;}
   try{liveChannelRef.current?.close();}catch{}
   liveChannelRef.current=null;
   try{livePeerRef.current?.close();}catch{}
@@ -394,9 +396,9 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
     }
    };
    peer.onconnectionstatechange=()=>{
-    if(peer.connectionState==="connected"){setLiveActive(true);setLiveBusy(false);setLiveStatus("Live · microphone connected. Speak naturally.");}
-    else if(peer.connectionState==="failed"){setLiveError("Live connection failed. Check your network and try again.");closeLiveResources();setLiveActive(false);setLiveBusy(false);}
-    else if(peer.connectionState==="disconnected"){setLiveStatus("Live connection interrupted. Reconnecting…");}
+    if(peer.connectionState==="connected"){if(liveDisconnectTimerRef.current!==null){window.clearTimeout(liveDisconnectTimerRef.current);liveDisconnectTimerRef.current=null;}setLiveActive(true);setLiveBusy(false);setLiveStatus("Live · microphone connected. Speak naturally.");}
+    else if(peer.connectionState==="failed"){setLiveError("Live connection failed. Check your network and start a new session.");closeLiveResources();setLiveActive(false);setLiveBusy(false);}
+    else if(peer.connectionState==="disconnected"){setLiveStatus("Live connection interrupted. Automatic reconnection is unavailable; restart the session if it does not recover.");if(liveDisconnectTimerRef.current!==null)window.clearTimeout(liveDisconnectTimerRef.current);liveDisconnectTimerRef.current=window.setTimeout(()=>{if(peer.connectionState==="disconnected"){closeLiveResources();setLiveActive(false);setLiveBusy(false);setLiveStatus("Live connection lost. Start a new session to continue.");}},5000);}
     else if(peer.connectionState==="closed"){setLiveActive(false);setLiveBusy(false);}
    };
    channel.onopen=()=>setLiveStatus("Live · microphone connected. Speak naturally.");
@@ -427,14 +429,15 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
       setLiveStatus("Live session completed.");
       closeLiveResources();setLiveActive(false);setLiveBusy(false);
      }else if(type==="interaction.requires_reconnection"){
-      setLiveStatus("Live session needs a fresh connection. End this session and start again.");
+      setLiveStatus("Live session needs a fresh connection. The microphone has been stopped; start a new session to continue.");
+      closeLiveResources();setLiveActive(false);setLiveBusy(false);
      }else if(type==="error"){
       const message=data.error?.message||data.message||"Live interaction error";
-      setLiveError(String(message));
+      setLiveError(String(message));closeLiveResources();setLiveActive(false);setLiveBusy(false);
      }
     }catch{ /* Non-JSON data-channel messages are ignored. */ }
    };
-   channel.onerror=()=>setLiveError("The Live event channel encountered an error.");
+   channel.onerror=()=>{setLiveError("The Live event channel encountered an error. The microphone has been stopped.");closeLiveResources();setLiveActive(false);setLiveBusy(false);};
    stream.getAudioTracks().forEach(track=>peer.addTrack(track,stream));
    const offer=await peer.createOffer();
    await peer.setLocalDescription(offer);
@@ -551,7 +554,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
    setApiHistory(transcript);
    const assistantText=finalAnswer.trim()||"I could not produce a final response.";
    setMessages(current=>[...current,{role:"assistant",content:assistantText,activities:toolEvents}]);
-   if(autoSpeak)void toggleSpeech(assistantText,messages.length+1);
+   if(autoSpeak)void toggleSpeech(assistantText,messages.length);
   }catch(cause){
    setError(cause instanceof Error?cause.message:"The agent request failed. Check the provider key, endpoint, model and browser CORS permissions.");
   }finally{setBusy(false);}

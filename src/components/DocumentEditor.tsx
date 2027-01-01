@@ -35,6 +35,7 @@ function numberedOrdinal(blocks:Block[],index:number){let count=1;for(let i=inde
 export function DocumentEditor({documentId,documentTitle="",workspaceId,initialText,knownTags=[],onTextChange,externalCommand,onOpenAiSettings}:EditorProps){
  const [blocks,setBlocks]=useState<Block[]>(()=>[{id:"local-first",type:"paragraph",text:initialText}]);
  const [loaded,setLoaded]=useState(false),[dirty,setDirty]=useState(false);
+ const [loadRetry,setLoadRetry]=useState(0),[loadError,setLoadError]=useState("");
  const [saveStatus,setSaveStatus]=useState<"local"|"saving"|"saved"|"error">("local");
  const [saveError,setSaveError]=useState("");
  const [retryCount,setRetryCount]=useState(0);
@@ -131,17 +132,44 @@ export function DocumentEditor({documentId,documentTitle="",workspaceId,initialT
  },[externalCommand,loaded]);
  useEffect(()=>{
   let active=true;
+  const readBackup=():Block[]|null=>{
+   try{const saved=localStorage.getItem("oc-blocks:"+documentId);if(!saved)return null;const parsed=JSON.parse(saved);if(!Array.isArray(parsed))return null;return parsed.filter((block:any)=>block&&typeof block.id==="string"&&typeof block.type==="string"&&typeof block.text==="string") as Block[];}catch(error){console.warn("Local block restore failed",error);return null;}
+  };
+  const textFallback=():Block[]=>{
+   const paragraphs=initialText.split("\n").filter(Boolean).map(text=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text}));
+   return paragraphs.length?paragraphs:[{id:"local-first-"+documentId,type:"paragraph" as BlockType,text:""}];
+  };
   const load=async()=>{
-   if(!supabase||!workspaceId){let local:Block[]|null=null;try{const saved=localStorage.getItem("oc-blocks:"+documentId);if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))local=parsed as Block[];}}catch(error){console.warn("Local block restore failed",error);}const restored=local?.length?local:[{id:"local-first",type:"paragraph" as BlockType,text:initialText}];setBlocks(restored);onTextChange?.(documentId,restored.map(block=>block.text).join("\n"));setDirty(false);setLoaded(true);return;}
+   const backup=readBackup();
+   if(!supabase||!workspaceId){
+    const restored=backup?.length?backup:textFallback();
+    setBlocks(restored);onTextChange?.(documentId,restored.map(block=>block.text).join("\n"));setDirty(false);setSaveStatus("local");setSaveError("");setLoadError("");setLoaded(true);return;
+   }
    const {data,error}=await supabase.from("document_blocks").select("id,type,content,position").eq("document_id",documentId).order("position");
-   if(!active)return;if(error){console.error("Block load failed",error);setLoaded(true);return;}
-   if(data?.length){const loadedBlocks=data.map((b:any)=>({id:b.id,type:b.type as BlockType,text:String(b.content?.text??""),checked:!!b.content?.checked,collection:b.content?.collection as CollectionData|undefined,marks:b.content?.marks as TextMarks|undefined,alignment:b.content?.alignment as Block["alignment"],imageUrl:b.content?.imageUrl??"",imageAlt:b.content?.imageAlt??""}));setBlocks(loadedBlocks);onTextChange?.(documentId,loadedBlocks.map((block:Block)=>block.text).join("\n"));setDirty(false);}
-   else{const seed=initialText.split("\n").filter(Boolean).map(text=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text}));const initial=seed.length?seed:[makeBlock()];setBlocks(initial);onTextChange?.(documentId,initial.map(block=>block.text).join("\n"));setDirty(false);await supabase.from("document_blocks").insert(initial.map((b,i)=>({id:b.id,document_id:documentId,type:b.type,content:{text:b.text},position:i})));}
+   if(!active)return;
+   if(error){
+    console.error("Block load failed",error);
+    const recovered=backup?.length?backup:textFallback();
+    setBlocks(recovered);onTextChange?.(documentId,recovered.map(block=>block.text).join("\n"));setDirty(false);
+    setLoadError("The cloud copy could not be loaded. "+(backup?.length?"Your local recovery copy is open; retry the cloud read before making changes.":"A text-only fallback is open; retry loading before editing."));
+    setSaveStatus("error");setSaveError(error.message||"Cloud document load failed.");setLoaded(true);return;
+   }
+   if(data?.length){
+    const loadedBlocks=data.map((b:any)=>({id:b.id,type:b.type as BlockType,text:String(b.content?.text??""),checked:!!b.content?.checked,collection:b.content?.collection as CollectionData|undefined,marks:b.content?.marks as TextMarks|undefined,alignment:b.content?.alignment as Block["alignment"],imageUrl:b.content?.imageUrl??"",imageAlt:b.content?.imageAlt??""}));
+    setBlocks(loadedBlocks);onTextChange?.(documentId,loadedBlocks.map((block:Block)=>block.text).join("\n"));setDirty(false);setSaveStatus("saved");setSaveError("");setLoadError("");
+   }else{
+    const restored=backup?.length?backup:textFallback();
+    setBlocks(restored);onTextChange?.(documentId,restored.map(block=>block.text).join("\n"));setDirty(false);setLoadError("");
+    const rows=restored.map((b,i)=>({id:b.id,document_id:documentId,type:b.type,content:{text:b.text,checked:!!b.checked,...(b.collection?{collection:b.collection}:{}),...(b.marks?{marks:b.marks}:{}),...(b.alignment?{alignment:b.alignment}:{}),...(b.imageUrl!==undefined?{imageUrl:b.imageUrl}:{}),...(b.imageAlt!==undefined?{imageAlt:b.imageAlt}:{})},position:i}));
+    const {error:seedError}=await supabase.from("document_blocks").upsert(rows);
+    if(seedError){console.error("Document recovery seed failed",seedError);setSaveStatus("error");setSaveError("The recovered document is open, but the cloud copy could not be restored. Use Retry save.");}
+    else{setSaveStatus("saved");setSaveError("");}
+   }
    setLoaded(true);
   };
-  selectedRangeRef.current=null;setHasSelection(false);setAiWriterOpen(false);setAiResult("");
+  selectedRangeRef.current=null;setHasSelection(false);setAiWriterOpen(false);setAiResult("");setLoadError("");setSaveError("");setBlocks([]);
   setLoaded(false);setDirty(false);setTagSuggestion(null);setSlashSuggestion(null);setFocusedBlockId(null);void load();return()=>{active=false;};
- },[documentId,workspaceId,onTextChange]);
+ },[documentId,workspaceId,onTextChange,loadRetry]);
  useEffect(()=>{
   if(!loaded||!dirty||!supabase||!workspaceId)return;
   const client=supabase;
@@ -171,7 +199,7 @@ export function DocumentEditor({documentId,documentTitle="",workspaceId,initialT
 
  if(!loaded)return <div className="block-loading">Loading document blocks…</div>;
  return <div className="block-editor">
-  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device"}</span>{saveStatus==="error"&&<button type="button" onClick={()=>{save(blocks);setRetryCount(value=>value+1);}}>Retry save</button>}</div>
+  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{loadError||(saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device")}</span>{loadError?<button type="button" onClick={()=>setLoadRetry(value=>value+1)}>Retry loading</button>:saveStatus==="error"&&<button type="button" onClick={()=>{save(blocks);setRetryCount(value=>value+1);}}>Retry save</button>}}</div>
   <div className="block-ai-toolbar"><span><Sparkles size={14}/> AI tools</span>{(["Write","Refine","Shorten","Elaborate","Summarize","Continue"] as const).map(mode=><button type="button" key={mode} onClick={()=>openAiWriter(mode)}>{mode}</button>)}</div>
   {blocks.map((block,index)=>{
    const options=slashSuggestion?.blockId===block.id?slashOptions(slashSuggestion.query):[];
