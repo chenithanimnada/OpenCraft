@@ -23,6 +23,13 @@ async function agentRequest(action:string,payload:unknown,apiKey=""){
 }
 const readKey=()=>{try{return sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||"";}catch{return "";}};
 const readTtsKey=()=>{try{if(localStorage.getItem("oc-ai-tts-share-brain-key")==="true")return sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||"";return sessionStorage.getItem("oc-ai-tts-api-key")||localStorage.getItem("oc-ai-tts-api-key")||"";}catch{return "";}};
+function pcmToWav(pcm:Uint8Array,sampleRate=24000){
+ const buffer=new ArrayBuffer(44);const view=new DataView(buffer);
+ const write=(offset:number,value:string)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+ write(0,"RIFF");view.setUint32(4,36+pcm.byteLength,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcm.byteLength,true);
+ const data=pcm.buffer.slice(pcm.byteOffset,pcm.byteOffset+pcm.byteLength) as ArrayBuffer;
+ return new Blob([buffer,data],{type:"audio/wav"});
+}
 const cleanSpeechText=(value:string)=>value.replace(/`{3}[\\s\\S]*?`{3}/g," code block ").replace(/[#*_~|]/g," ").trim();
 const toolDefinitions=[
  {type:"function",function:{name:"calculate",description:"Evaluate a mathematical expression accurately. Supports arithmetic, powers, parentheses, constants pi/e and functions sqrt, abs, round, floor, ceil, sin, cos, tan, log, ln, min, max and pow. Never use for arbitrary code.",parameters:{type:"object",properties:{expression:{type:"string",description:"Math expression, e.g. (1250*1.08)/5 or sqrt(144)"}},required:["expression"],additionalProperties:false}}},
@@ -303,7 +310,8 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
     if(!encoded)throw new Error("Gemini TTS returned no audio data.");
     const binary=atob(encoded);const bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const blob=new Blob([bytes],{type:audioPart?.inlineData?.mimeType||audioPart?.inline_data?.mime_type||"audio/wav"});
+    const mime=String(audioPart?.inlineData?.mimeType||audioPart?.inline_data?.mime_type||"");
+    const blob=/wav|mpeg|ogg/i.test(mime)?new Blob([bytes],{type:mime}):pcmToWav(bytes,24000);
     const url=URL.createObjectURL(blob);ttsAudioUrlRef.current=url;
     const audio=new Audio(url);ttsAudioRef.current=audio;
     audio.onended=()=>{setSpeakingIndex(null);setStatus("");if(ttsAudioUrlRef.current){URL.revokeObjectURL(ttsAudioUrlRef.current);ttsAudioUrlRef.current=null;}ttsAudioRef.current=null;};
