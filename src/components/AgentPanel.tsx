@@ -444,7 +444,6 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
       <label><input type="checkbox" checked={taskActionsEnabled} onChange={event=>setTaskActionsEnabled(event.target.checked)}/><CheckCircle2 size={13}/> Allow task creation (confirmation still required)</label>
       <label><input type="checkbox" checked={documentActionsEnabled} onChange={event=>setDocumentActionsEnabled(event.target.checked)}/><BookOpen size={13}/> Allow document creation (confirmation still required)</label>
       <label><input type="checkbox" checked={webhookActionsEnabled} onChange={event=>setWebhookActionsEnabled(event.target.checked)}/><Wrench size={13}/> Allow connected automations (confirmation still required)</label>
-      <label><input type="checkbox" checked={autoSpeak} onChange={event=>{setAutoSpeak(event.target.checked);try{localStorage.setItem("oc-ai-auto-speak",event.target.checked?"true":"false");}catch{}}}/><Volume2 size={13}/> Speak replies automatically</label>
       <p className="agent-voice-note">Voice input uses the browser speech service and may require internet access. Review the transcript before sending.</p>
      </div>
     </details>
