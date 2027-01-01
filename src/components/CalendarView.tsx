@@ -26,6 +26,20 @@ type Props = {
 function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
+function addCalendarDays(date: Date, amount: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + amount);
+  return next;
+}
+function taskCalendarDate(task: CalendarTask, today: Date): string | undefined {
+  if (task.dueDate) return task.dueDate;
+  if (task.date === "Today") return dateKey(today);
+  if (task.date === "Tomorrow") return dateKey(addCalendarDays(today, 1));
+  const match = task.date.match(/^([A-Za-z]{3,9})\\s+(\\d{1,2})(?:,\\s*(\\d{4}))?$/);
+  if (!match) return undefined;
+  const parsed = new Date(match[1] + " " + match[2] + " " + (match[3] || today.getFullYear()) + " 12:00:00");
+  return Number.isNaN(parsed.getTime()) ? undefined : dateKey(parsed);
+}
 
 function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, onAddTask, onCreateDailyNote}: {
   date: Date;
@@ -106,12 +120,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
   today.setHours(12,0,0,0);
   const firstDate = new Date(today);
   firstDate.setDate(firstDate.getDate() - daysBefore);
-  const initialEnd = new Date(today);
-  initialEnd.setDate(initialEnd.getDate() + 6);
-  const nextMonthFirst = new Date(today.getFullYear(), today.getMonth() + 1, 1, 12);
-  const finalEnd = monthsShown === 0
-    ? initialEnd
-    : new Date(nextMonthFirst.getFullYear(), nextMonthFirst.getMonth() + monthsShown, 0, 12);
+  const finalEnd = new Date(today.getFullYear(), today.getMonth() + monthsShown + 1, 0, 12);
   const dates: Date[] = [];
   const cursor = new Date(firstDate);
   while (cursor <= finalEnd) {
@@ -119,7 +128,10 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
     cursor.setDate(cursor.getDate() + 1);
   };
 
-  const ongoingTasks = tasks.filter(task => !task.dueDate && !task.deadlineDate && task.date !== "Today" && task.date !== "Tomorrow");
+  const datedTasks = tasks.map(task => ({...task, calendarDate:taskCalendarDate(task,today)}));
+  const firstVisibleDate = dateKey(firstDate);
+  const todayKey = dateKey(today);
+  const ongoingTasks = datedTasks.filter(task => !task.calendarDate && !task.deadlineDate);
 
   return (
     <section className="calendar-view">
@@ -154,11 +166,10 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           const tomorrow = new Date(today);
           tomorrow.setDate(tomorrow.getDate() + 1);
           const tomorrowKey = dateKey(tomorrow);
-          const dayTasks = tasks.filter(task =>
-            task.dueDate === key ||
+          const dayTasks = datedTasks.filter(task =>
+            task.calendarDate === key ||
             task.deadlineDate === key ||
-            (key === todayKey && !task.done && !!task.dueDate && task.dueDate < todayKey) ||
-            (!task.dueDate && ((key === todayKey && task.date === "Today") || (key === tomorrowKey && task.date === "Tomorrow")))
+            (key === todayKey && !task.done && !!task.calendarDate && task.calendarDate < firstVisibleDate)
           );
           const monthStart = index === 0 || date.getDate() === 1;
           const monthTitle = new Intl.DateTimeFormat("en", {month:"long",year:"numeric"}).format(date);
