@@ -3103,7 +3103,7 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .llm-prompt-panel,.llm-stage-card,.llm-next-token-panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-card)}
 .llm-prompt-panel{padding:16px;margin-bottom:25px}
 .llm-prompt-panel>label{display:block;margin-bottom:8px;font-size:11px;font-weight:700}
-.llm-prompt-panel textarea{display:block;width:100%;min-height:76px;resize:vertical;padding:11px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--workspace-bg);color:var(--text);font:12px/1.6 inherit;outline:none}
+.llm-prompt-panel textarea{display:block;width:100%;min-height:76px;resize:vertical;padding:11px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--workspace-bg);color:var(--text);font:inherit;font-size:12px;line-height:1.6;outline:none}
 .llm-prompt-panel textarea:focus{border-color:var(--accent-strong);box-shadow:0 0 0 3px var(--accent-soft)}
 .llm-prompt-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;color:var(--text-tertiary);font-size:9px}
 .llm-prompt-footer button,.llm-details-toggle{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--accent-strong);font-size:10px;font-weight:650}
