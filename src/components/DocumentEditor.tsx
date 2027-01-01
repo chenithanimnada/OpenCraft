@@ -139,6 +139,7 @@ export function DocumentEditor({documentId,documentTitle="",workspaceId,initialT
    else{const seed=initialText.split("\n").filter(Boolean).map(text=>({id:crypto.randomUUID(),type:"paragraph" as BlockType,text}));const initial=seed.length?seed:[makeBlock()];setBlocks(initial);onTextChange?.(documentId,initial.map(block=>block.text).join("\n"));setDirty(false);await supabase.from("document_blocks").insert(initial.map((b,i)=>({id:b.id,document_id:documentId,type:b.type,content:{text:b.text},position:i})));}
    setLoaded(true);
   };
+  selectedRangeRef.current=null;setHasSelection(false);setAiWriterOpen(false);setAiResult("");
   setLoaded(false);setDirty(false);setTagSuggestion(null);setSlashSuggestion(null);setFocusedBlockId(null);void load();return()=>{active=false;};
  },[documentId,workspaceId,onTextChange]);
  useEffect(()=>{
