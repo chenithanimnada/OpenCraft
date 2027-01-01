@@ -3487,4 +3487,4 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .agent-live-captions p b{color:var(--text-tertiary);font-size:9px;text-transform:uppercase;letter-spacing:.05em}
 .agent-live-captions p.user{border-left:2px solid var(--accent-strong)}
 .agent-live-captions p.model{border-left:2px solid #458c79}
-.agent-live-card audio{width:0;height:0;opacity:0;pointer-events:none}
+.agent-live-card audio{width:100%;height:32px;opacity:1;display:block;pointer-events:auto}
