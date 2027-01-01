@@ -16,6 +16,11 @@ const CHAT_KEY="oc-agent-chat-history-v1",SAVED_KEY="oc-agent-saved-answers-v1";
 const readChatSessions=():ChatSession[]=>{try{const value=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}};
 const readSavedAnswers=():SavedAnswer[]=>{try{const value=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}};
 const normalizeUrl=(value:string)=>value.trim().replace(/\/+$/,"");
+async function agentRequest(action:string,payload:unknown,apiKey=""){
+ const headers:Record<string,string>={"Content-Type":"application/json"};
+ if(apiKey)headers.Authorization="Bearer "+apiKey;
+ return fetch("/api/agent/"+action,{method:"POST",headers,body:JSON.stringify(payload)});
+}
 const readKey=()=>{try{return sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||"";}catch{return "";}};
 const toolDefinitions=[
  {type:"function",function:{name:"search_web",description:"Search the public web for current information. Returns ranked search results and source URLs. Use this for broad research before opening relevant pages.",parameters:{type:"object",properties:{query:{type:"string",description:"Specific web search query"}},required:["query"],additionalProperties:false}}},
@@ -39,13 +44,13 @@ function validPublicUrl(value:string){
 async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask">,workspaceEnabled:boolean,currentEnabled:boolean){
  if(name==="search_web"){
   const query=String(args.query||"").trim();if(!query)throw new Error("A search query is required.");
-  const response=await fetch("https://s.jina.ai/"+encodeURIComponent(query),{headers:{Accept:"text/plain","X-Return-Format":"text"}});
+  const response=await agentRequest("search",{query});
   if(!response.ok)throw new Error("Web search returned HTTP "+response.status);
   return (await response.text()).slice(0,14000)||"No search results were returned.";
  }
  if(name==="read_webpage"){
   const url=String(args.url||"").trim();if(!validPublicUrl(url))throw new Error("Only public HTTP or HTTPS web pages can be read.");
-  const response=await fetch("https://r.jina.ai/"+url,{headers:{Accept:"text/plain","X-Return-Format":"markdown"}});
+  const response=await agentRequest("read",{url});
   if(!response.ok)throw new Error("Page reader returned HTTP "+response.status);
   return "Source URL: "+url+"\n\n"+(await response.text()).slice(0,18000);
  }
@@ -132,7 +137,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
   if(!apiKey.trim()){setError("Enter your provider API key first.");return;}
   setLoadingModels(true);setError("");setStatus("");
   try{
-   const response=await fetch((normalizeUrl(endpoint)||DEFAULT_URL)+"/models",{headers:{Authorization:"Bearer "+apiKey.trim()}});
+   const response=await agentRequest("models",{endpoint:normalizeUrl(endpoint)||DEFAULT_URL},apiKey.trim());
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload?.error?.message||payload?.message||("Model list returned HTTP "+response.status));
    const raw=Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.models)?payload.models:[];
@@ -165,10 +170,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
   try{
    let finished=false;let finalAnswer="";
    for(let round=0;round<6&&!finished;round++){
-    const response=await fetch((normalizeUrl(endpoint)||DEFAULT_URL)+"/chat/completions",{
-     method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey.trim()},
-     body:JSON.stringify({model:model.trim(),messages:[{role:"system",content:systemPrompt},...transcript],tools:activeTools,tool_choice:"auto",temperature:0.25,max_tokens:2400,stream:false})
-    });
+    const response=await agentRequest("chat",{endpoint:normalizeUrl(endpoint)||DEFAULT_URL,request:{model:model.trim(),messages:[{role:"system",content:systemPrompt},...transcript],tools:activeTools,tool_choice:"auto",temperature:0.25,max_tokens:2400,stream:false}},apiKey.trim());
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload?.error?.message||payload?.message||("Model endpoint returned HTTP "+response.status));
     const message=payload?.choices?.[0]?.message;
