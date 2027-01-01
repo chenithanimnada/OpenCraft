@@ -22,6 +22,8 @@ async function agentRequest(action:string,payload:unknown,apiKey=""){
  catch{throw new Error("Could not reach OpenCraft’s secure agent service. Check your internet connection and reload the page.");}
 }
 const readKey=()=>{try{return sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||"";}catch{return "";}};
+const readTtsKey=()=>{try{if(localStorage.getItem("oc-ai-tts-share-brain-key")==="true")return sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||"";return sessionStorage.getItem("oc-ai-tts-api-key")||localStorage.getItem("oc-ai-tts-api-key")||"";}catch{return "";}};
+const cleanSpeechText=(value:string)=>value.replace(/`{3}[\\s\\S]*?`{3}/g," code block ").replace(/[#*_~|]/g," ").trim();
 const toolDefinitions=[
  {type:"function",function:{name:"calculate",description:"Evaluate a mathematical expression accurately. Supports arithmetic, powers, parentheses, constants pi/e and functions sqrt, abs, round, floor, ceil, sin, cos, tan, log, ln, min, max and pow. Never use for arbitrary code.",parameters:{type:"object",properties:{expression:{type:"string",description:"Math expression, e.g. (1250*1.08)/5 or sqrt(144)"}},required:["expression"],additionalProperties:false}}},
  {type:"function",function:{name:"get_current_datetime",description:"Get the current local date, time and timezone of the user's device.",parameters:{type:"object",properties:{},additionalProperties:false}}},
@@ -269,17 +271,49 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
  const [webhookActionsEnabled,setWebhookActionsEnabled]=useState(false);
  const [autoSpeak,setAutoSpeak]=useState(()=>{try{return localStorage.getItem("oc-ai-auto-speak")==="true";}catch{return false;}});
  const [speakingIndex,setSpeakingIndex]=useState<number|null>(null);
+ const ttsAudioRef=useRef<HTMLAudioElement|null>(null);
+ const ttsAudioUrlRef=useRef<string|null>(null);
  const [voiceListening,setVoiceListening]=useState(false);
  const recognitionRef=useRef<any>(null);
- useEffect(()=>()=>{try{recognitionRef.current?.stop();}catch{}if("speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
+ useEffect(()=>()=>{try{recognitionRef.current?.stop();}catch{}if("speechSynthesis" in window)window.speechSynthesis.cancel();if(ttsAudioRef.current)ttsAudioRef.current.pause();if(ttsAudioUrlRef.current)URL.revokeObjectURL(ttsAudioUrlRef.current);},[]);
  useEffect(()=>{if(!activeChatId||messages.length===0)return;const firstUser=messages.find(item=>item.role==="user");const title=chatSessions.find(item=>item.id===activeChatId)?.title||(firstUser?.content||"New conversation").replace(/\s+/g," ").slice(0,48);const record:ChatSession={id:activeChatId,title,messages,apiHistory,updatedAt:Date.now()};const next=[record,...chatSessions.filter(item=>item.id!==activeChatId)].sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,50);setChatSessions(next);try{localStorage.setItem(CHAT_KEY,JSON.stringify(next));}catch{setError("Chat history could not be saved. Browser storage may be full.");}},[messages,apiHistory,activeChatId]);
 
- const stopSpeech=()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();setSpeakingIndex(null);};
- const toggleSpeech=(text:string,index:number)=>{
+ const stopSpeech=()=>{
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  if(ttsAudioRef.current){ttsAudioRef.current.pause();ttsAudioRef.current.currentTime=0;ttsAudioRef.current.src="";ttsAudioRef.current=null;}
+  if(ttsAudioUrlRef.current){URL.revokeObjectURL(ttsAudioUrlRef.current);ttsAudioUrlRef.current=null;}
+  setSpeakingIndex(null);
+ };
+ const toggleSpeech=async(text:string,index:number)=>{
+  const ttsEngine=localStorage.getItem("oc-ai-tts-engine")||"browser";
+  if(speakingIndex===index){stopSpeech();return;}
+  stopSpeech();
+  if(ttsEngine==="google-cloud"){
+   const apiKey=readTtsKey();
+   const projectId=localStorage.getItem("oc-ai-tts-project")||"";
+   if(!apiKey||!projectId){setError("Gemini TTS needs a Google Cloud API key and project ID. Configure it in AI & Voice settings.");onOpenAiSettings();return;}
+   setSpeakingIndex(index);setError("");setStatus("Generating speech with Gemini TTS…");
+   try{
+    const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({projectId,location:localStorage.getItem("oc-ai-tts-location")||"global",model:localStorage.getItem("oc-ai-tts-model")||"gemini-3.8-flash-lite-tts",voice:localStorage.getItem("oc-ai-tts-voice")||"Kore",style:localStorage.getItem("oc-ai-tts-style")||"",text:cleanSpeechText(text).slice(0,12000)})});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload?.error?.message||(typeof payload?.error==="string"?payload.error:"")||payload?.message||("Gemini TTS returned HTTP "+response.status));
+    const parts=payload?.candidates?.[0]?.content?.parts||[];
+    const audioPart=parts.find((part:any)=>part?.inlineData?.data||part?.inline_data?.data);
+    const encoded=audioPart?.inlineData?.data||audioPart?.inline_data?.data;
+    if(!encoded)throw new Error("Gemini TTS returned no audio data.");
+    const binary=atob(encoded);const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const blob=new Blob([bytes],{type:audioPart?.inlineData?.mimeType||audioPart?.inline_data?.mime_type||"audio/wav"});
+    const url=URL.createObjectURL(blob);ttsAudioUrlRef.current=url;
+    const audio=new Audio(url);ttsAudioRef.current=audio;
+    audio.onended=()=>{setSpeakingIndex(null);setStatus("");if(ttsAudioUrlRef.current){URL.revokeObjectURL(ttsAudioUrlRef.current);ttsAudioUrlRef.current=null;}ttsAudioRef.current=null;};
+    audio.onerror=()=>{setSpeakingIndex(null);setError("The generated speech audio could not be played by this browser.");if(ttsAudioUrlRef.current){URL.revokeObjectURL(ttsAudioUrlRef.current);ttsAudioUrlRef.current=null;}ttsAudioRef.current=null;};
+    await audio.play();setStatus("");
+   }catch(cause){setSpeakingIndex(null);setStatus("");setError(cause instanceof Error?cause.message:"Gemini TTS failed. Check the Google Cloud key, project and enabled Gemini platform API.");}
+   return;
+  }
   if(!("speechSynthesis" in window)){setError("Text-to-speech is not available in this browser.");return;}
-  if(speakingIndex===index&&window.speechSynthesis.speaking){stopSpeech();return;}
-  window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text.replace(/[\x60*_~|#]/g," "));
+  const utterance=new SpeechSynthesisUtterance(cleanSpeechText(text));
   utterance.lang=navigator.language||"en-US";
   utterance.onend=()=>setSpeakingIndex(null);
   utterance.onerror=()=>setSpeakingIndex(null);
