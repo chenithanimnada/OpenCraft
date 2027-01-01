@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent,type KeyboardEvent} from "react";
+import {useEffect,useState,type FormEvent,type KeyboardEvent,type ReactNode} from "react";
 import {readAutomationConnections} from "@/components/AutomationConnections";
 import {Bot,LoaderCircle,Search,Globe,BookOpen,Plus,ExternalLink,Sparkles,X,CheckCircle2,AlertCircle,Wrench} from "lucide-react";
 
@@ -175,9 +175,76 @@ async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"do
  }
  throw new Error("This tool is not available.");
 }
-function renderLinks(text:string){
- const parts=text.split(/(https?:\/\/[^\s<>)\]]+)/g);
- return parts.map((part,index)=>/^https?:\/\//.test(part)?<a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a>:part);
+function renderInline(text:string):ReactNode[]{
+ const parts=text.split(/(\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*]+\*|_[^_]+_|\x60[^\x60]+\x60|https?:\/\/[^\s<>)\]]+)/g);
+ return parts.map((part,index)=>{
+  if(!part)return null;
+  if(part.startsWith("**")&&part.endsWith("**"))return <strong key={index}>{part.slice(2,-2)}</strong>;
+  if(part.startsWith("__")&&part.endsWith("__"))return <strong key={index}>{part.slice(2,-2)}</strong>;
+  if(part.startsWith("~~")&&part.endsWith("~~"))return <del key={index}>{part.slice(2,-2)}</del>;
+  if(part.startsWith("*")&&part.endsWith("*"))return <em key={index}>{part.slice(1,-1)}</em>;
+  if(part.startsWith("_")&&part.endsWith("_"))return <em key={index}>{part.slice(1,-1)}</em>;
+  if(part.charCodeAt(0)===96&&part.charCodeAt(part.length-1)===96)return <code key={index}>{part.slice(1,-1)}</code>;
+  if(/^https?:\/\//i.test(part))return <a key={index} href={part.replace(/[.,;!?]+$/,"")} target="_blank" rel="noopener noreferrer">{part}</a>;
+  return part;
+ });
+}
+
+function renderMessageContent(source:string):ReactNode{
+ const lines=source.replace(/\r\n?/g,"\n").split("\n");
+ const blocks:ReactNode[]=[];
+ let index=0;
+ const isTableLine=(line:string)=>line.trim().startsWith("|")&&line.includes("|",1);
+ const isTableDivider=(line:string)=>/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+ const isBlockStart=(line:string)=>/^\s*\x60{3}/.test(line)||/^#{1,6}\s+/.test(line)||/^\s*[-*+]\s+/.test(line)||/^\s*\d+[.)]\s+/.test(line)||isTableLine(line);
+ while(index<lines.length){
+  const line=lines[index];
+  if(!line.trim()){index++;continue;}
+  if(/^\x60{3}/.test(line.trim())){
+   const language=line.trim().slice(3).trim();
+   index++;
+   const code:string[]=[];
+   while(index<lines.length&&!/^\x60{3}/.test(lines[index].trim()))code.push(lines[index++]);
+   if(index<lines.length)index++;
+   blocks.push(<pre className="agent-code-block" key={"code-"+blocks.length}><code data-language={language||undefined}>{code.join("\n")}</code></pre>);
+   continue;
+  }
+  const heading=line.match(/^(#{1,6})\s+(.*)$/);
+  if(heading){
+   blocks.push(<h3 className="agent-markdown-heading" key={"heading-"+blocks.length}>{renderInline(heading[2])}</h3>);
+   index++;
+   continue;
+  }
+  if(isTableLine(line)){
+   const rows:string[][]=[];
+   while(index<lines.length&&isTableLine(lines[index])){
+    if(!isTableDivider(lines[index]))rows.push(lines[index].trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(cell=>cell.trim()));
+    index++;
+   }
+   if(rows.length){
+    const headers=rows[0];
+    blocks.push(<div className="agent-table-wrap" key={"table-"+blocks.length}><table className="agent-markdown-table"><thead><tr>{headers.map((cell,i)=><th key={i}>{renderInline(cell)}</th>)}</tr></thead><tbody>{rows.slice(1).map((row,r)=><tr key={r}>{headers.map((_,c)=><td key={c}>{renderInline(row[c]||"")}</td>)}</tr>)}</tbody></table></div>);
+   }
+   continue;
+  }
+  if(/^\s*[-*+]\s+/.test(line)){
+   const items:string[]=[];
+   while(index<lines.length&&/^\s*[-*+]\s+/.test(lines[index]))items.push(lines[index++].replace(/^\s*[-*+]\s+/,""));
+   blocks.push(<ul className="agent-markdown-list" key={"ul-"+blocks.length}>{items.map((item,i)=><li key={i}>{renderInline(item)}</li>)}</ul>);
+   continue;
+  }
+  if(/^\s*\d+[.)]\s+/.test(line)){
+   const items:string[]=[];
+   while(index<lines.length&&/^\s*\d+[.)]\s+/.test(lines[index]))items.push(lines[index++].replace(/^\s*\d+[.)]\s+/,""));
+   blocks.push(<ol className="agent-markdown-list" key={"ol-"+blocks.length}>{items.map((item,i)=><li key={i}>{renderInline(item)}</li>)}</ol>);
+   continue;
+  }
+  const paragraph:string[]=[line];
+  index++;
+  while(index<lines.length&&lines[index].trim()&&!isBlockStart(lines[index]))paragraph.push(lines[index++]);
+  blocks.push(<p className="agent-markdown-paragraph" key={"p-"+blocks.length}>{paragraph.map((part,i)=><span key={i}>{i>0&&<br/>}{renderInline(part)}</span>)}</p>);
+ }
+ return <div className="agent-markdown">{blocks}</div>;
 }
 export function AgentPanel({documentTitle,documentText,documents,onClose,onInsert,onCreateTask,onSaveNote,onCreateDocument}:Props){
  const [apiKey,setApiKey]=useState(readKey);
@@ -333,7 +400,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
     </details>
    </section>
    <div className="nim-assistant-messages agent-messages">
-    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>What do you need help with?</b><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&<div className="agent-answer-actions"><button type="button" onClick={()=>saveAnswer(message)}>Save answer</button>{onSaveNote&&<button type="button" onClick={()=>onSaveNote(message.content.trim().split("\n")[0].replace(/^#\s*/,"").slice(0,64)||"AI notes",message.content)}>Save to OpenCraft</button>}{onInsert&&index===messages.length-1&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</div>}</article>)}
+    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>What do you need help with?</b><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small>{renderMessageContent(message.content)}{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&<div className="agent-answer-actions"><button type="button" onClick={()=>saveAnswer(message)}>Save answer</button>{onSaveNote&&<button type="button" onClick={()=>onSaveNote(message.content.trim().split("\n")[0].replace(/^#\s*/,"").slice(0,64)||"AI notes",message.content)}>Save to OpenCraft</button>}{onInsert&&index===messages.length-1&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</div>}</article>)}
     {busy&&activities.length>0&&<div className="agent-live-tools">{activities.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}</div>}
     {activities.some(item=>item.status==="running")&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Using tools…</div>}
     {busy&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Thinking…</div>}
