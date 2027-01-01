@@ -8,6 +8,7 @@ function hashText(value:string){
   for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
   return hash>>>0;
 }
+function teachingTokenId(token:string,index:number){return hashText(token+"|"+index)%32000;}
 function softmax(values:number[],temperature:number){
   const safeTemperature=Math.max(.1,temperature);
   const scaled=values.map(value=>value/safeTemperature);
@@ -76,7 +77,7 @@ export function LLMLab(){
       <article className="llm-stage-card llm-token-stage">
         <div className="llm-stage-heading"><span className="llm-stage-number">01</span><div><h3>Tokenization</h3><small>Text → token IDs</small></div></div>
         <p className="llm-stage-explainer">The tokenizer splits text into pieces called tokens. A token can be a whole word, part of a word, a number, or punctuation.</p>
-        <div className="llm-token-list">{visibleTokens.map((token,index)=><button type="button" key={index} onClick={()=>setFocusedToken(index)} className={index===focusIndex?"selected":""}><span>{token}</span><small>{tokens.length?index+1:"—"}</small></button>)}</div>
+        <div className="llm-token-list">{visibleTokens.map((token,index)=><button type="button" key={index} onClick={()=>setFocusedToken(index)} className={index===focusIndex?"selected":""}><span>{token}</span><small>{tokens.length?"ID "+teachingTokenId(token,index):"—"}</small></button>)}</div>
         <div className="llm-stage-footnote">Teaching approximation: this uses word-like pieces, not the exact tokenizer or token IDs of your selected model.</div>
       </article>
 
