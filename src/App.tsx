@@ -61,6 +61,7 @@ export default function App(){
  const taskRefreshQueueRef=useRef<Promise<void>>(Promise.resolve());
  const taskLocalVersionRef=useRef(0);
  const pendingTaskDeletesRef=useRef<string[]>([]);
+ const pendingTaskUpsertsRef=useRef<string[]>([]);
  const [taskLiveStatus,setTaskLiveStatus]=useState<"connecting"|"connected"|"disconnected">("connecting");
  const persist=<T,>(key:string,value:T,fn:(v:T)=>void)=>{fn(value);localStorage.setItem(key,JSON.stringify(value))};
  const dark=themeMode==="system"?systemDark:themeMode==="dark";
@@ -88,14 +89,22 @@ export default function App(){
  pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...localDeletes])];
  const localTasks=stored<Task[]>(workspaceTaskKey,[]);
  const databaseTasks=tasksResult.data.filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id));
+ let localUpsertIds:string[]=[];
+ try{const value=JSON.parse(localStorage.getItem("oc-task-upserts:"+wid)||"[]");if(Array.isArray(value))localUpsertIds=value.filter((id:any)=>typeof id==="string");}catch{}
+ pendingTaskUpsertsRef.current=[...new Set([...pendingTaskUpsertsRef.current,...localUpsertIds])];
+ const localUpsertSet=new Set(pendingTaskUpsertsRef.current);
  const localById=new Map<string,Task>();
- const importCandidates=databaseTasks.length?legacyTasks:[...localTasks,...legacyTasks];
+ const importCandidates=databaseTasks.length?[...localTasks.filter(task=>localUpsertSet.has(task.id)),...legacyTasks]:[...localTasks,...legacyTasks];
  importCandidates.forEach(task=>{if(task&&typeof task.id==="string"&&typeof task.title==="string"&&!localById.has(task.id))localById.set(task.id,task);});
  const databaseIds=new Set(databaseTasks.map((task:any)=>task.id));
+ const pendingLocalTasks=[...localById.values()].filter(task=>localUpsertSet.has(task.id)&&!pendingTaskDeletesRef.current.includes(task.id));
  const missingLocalTasks=[...localById.values()].filter(task=>!databaseIds.has(task.id)&&!pendingTaskDeletesRef.current.includes(task.id));
- const toUpsert=missingLocalTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null}));
+ const uploadById=new Map<string,Task>();[...missingLocalTasks,...pendingLocalTasks].forEach(task=>uploadById.set(task.id,task));
+ const uploadTasks=[...uploadById.values()];
+ const toUpsert=uploadTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null}));
  let localImportError: any = null;
  if(toUpsert.length){const {error}=await client.from("tasks").upsert(toUpsert);localImportError=error;}
+ if(!localImportError&&toUpsert.length){const uploadedIds=new Set(toUpsert.map((task:any)=>task.id));pendingTaskUpsertsRef.current=pendingTaskUpsertsRef.current.filter(id=>!uploadedIds.has(id));try{if(pendingTaskUpsertsRef.current.length)localStorage.setItem("oc-task-upserts:"+wid,JSON.stringify(pendingTaskUpsertsRef.current));else localStorage.removeItem("oc-task-upserts:"+wid);}catch{}}
  if(localImportError){setTaskSyncStatus("error");setTaskSyncError("Some tasks saved on this device could not be imported into the workspace: "+localImportError.message);}
  else if(pendingTaskDeletesRef.current.length){
   const deleteIds=[...pendingTaskDeletesRef.current];
@@ -103,7 +112,8 @@ export default function App(){
   if(error){setTaskSyncStatus("error");setTaskSyncError("Tasks marked for deletion are still waiting to sync: "+error.message);}
   else{pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
  }
- const allTaskRows=[...databaseTasks,...toUpsert];
+ const uploadedLocalIds=new Set(toUpsert.map((task:any)=>task.id));
+ const allTaskRows=[...databaseTasks.filter((task:any)=>!uploadedLocalIds.has(task.id)),...toUpsert];
  const mappedTasks:Task[]=allTaskRows.map((task:any)=>{
   const scheduledDate=task.scheduled_at??task.dueDate??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
   return {id:task.id,title:task.title,done:!!(task.completed_at??task.done),date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??task.deadlineDate??undefined,reminderAt:task.reminder_at??task.reminderAt??undefined,repeatRule:task.repeat_rule??task.repeatRule??undefined,documentId:task.document_id??task.documentId??undefined};
@@ -130,8 +140,21 @@ export default function App(){
      if(!alive||version!==taskLocalVersionRef.current)return;
      if(error)throw error;
      let deletedIds:string[]=[];
+     let pendingUpsertIds:string[]=[];
      try{const storedDeletes=JSON.parse(localStorage.getItem("oc-task-deletes:"+wid)||"[]");if(Array.isArray(storedDeletes))deletedIds=storedDeletes.filter((id:any)=>typeof id==="string");}catch{}
+     try{const storedUpserts=JSON.parse(localStorage.getItem("oc-task-upserts:"+wid)||"[]");if(Array.isArray(storedUpserts))pendingUpsertIds=storedUpserts.filter((id:any)=>typeof id==="string");}catch{}
      pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...deletedIds])];
+     pendingTaskUpsertsRef.current=[...new Set([...pendingTaskUpsertsRef.current,...pendingUpsertIds])];
+     if(pendingTaskUpsertsRef.current.length){
+      const localCache=stored<Task[]>("oc-tasks:"+wid,[]);
+      const pendingSet=new Set(pendingTaskUpsertsRef.current);
+      const cacheById=new Map(localCache.filter(task=>pendingSet.has(task.id)).map(task=>[task.id,task]));
+      for(const id of pendingTaskDeletesRef.current)cacheById.delete(id);
+      const retryRows=[...cacheById.values()].map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null,updated_at:new Date().toISOString()}));
+      if(retryRows.length){const {error:upsertError}=await client.from("tasks").upsert(retryRows);if(upsertError)throw upsertError;}
+      pendingTaskUpsertsRef.current=pendingTaskUpsertsRef.current.filter(id=>!cacheById.has(id));
+      try{if(pendingTaskUpsertsRef.current.length)localStorage.setItem("oc-task-upserts:"+wid,JSON.stringify(pendingTaskUpsertsRef.current));else localStorage.removeItem("oc-task-upserts:"+wid);}catch{}
+     }
      const excludedIds=new Set(pendingTaskDeletesRef.current);
      if(pendingTaskDeletesRef.current.length){const {error:deleteError}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",pendingTaskDeletesRef.current);if(deleteError)throw deleteError;pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
      const mappedTasks:Task[]=(data??[]).filter((task:any)=>!excludedIds.has(task.id)).map((task:any)=>{
@@ -141,7 +164,8 @@ export default function App(){
      setTasks(mappedTasks);
      try{localStorage.setItem("oc-tasks:"+wid,JSON.stringify(mappedTasks));}
      catch(storageError){console.error("Live task local cache update failed",storageError);}
-     setTaskSyncStatus("synced");setTaskSyncError("");
+     if(saveVersion===taskLocalVersionRef.current){pendingTaskUpsertsRef.current=[];try{localStorage.removeItem("oc-task-upserts:"+wid);}catch{}}
+   setTaskSyncStatus("synced");setTaskSyncError("");
     }catch(error){
      if(alive){setTaskSyncStatus("error");setTaskSyncError(error instanceof Error?"Live task refresh failed: "+error.message:"Live task refresh failed.");}
     }
@@ -175,14 +199,21 @@ export default function App(){
   taskLocalVersionRef.current+=1;
   const storageKey=workspaceId?"oc-tasks:"+workspaceId:"oc-tasks";
   const nextIds=new Set(v.map(task=>task.id));
+  const previousById=new Map(tasks.map(task=>[task.id,task]));
+  const changedIds=v.filter(task=>{const previous=previousById.get(task.id);return !previous||JSON.stringify(previous)!==JSON.stringify(task);}).map(task=>task.id);
   const removedIds=tasks.filter(task=>!nextIds.has(task.id)).map(task=>task.id);
   pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...removedIds])];
-  if(workspaceId){try{localStorage.setItem("oc-task-deletes:"+workspaceId,JSON.stringify(pendingTaskDeletesRef.current));}catch(error){console.warn("Task deletion recovery marker could not be saved",error);}}
+  pendingTaskUpsertsRef.current=[...new Set([...pendingTaskUpsertsRef.current,...changedIds])].filter(id=>nextIds.has(id));
+  if(workspaceId){try{
+   localStorage.setItem("oc-task-deletes:"+workspaceId,JSON.stringify(pendingTaskDeletesRef.current));
+   if(pendingTaskUpsertsRef.current.length)localStorage.setItem("oc-task-upserts:"+workspaceId,JSON.stringify(pendingTaskUpsertsRef.current));else localStorage.removeItem("oc-task-upserts:"+workspaceId);
+  }catch(error){console.warn("Task sync recovery markers could not be saved",error);}}
   setTasks(v);
   try{localStorage.setItem(storageKey,JSON.stringify(v));}catch(error){console.error("Local task save failed",error);setTaskSyncStatus("error");setTaskSyncError("Could not save tasks on this device. Browser storage may be full.");}
   if(!supabase||!workspaceId){setTaskSyncStatus("local");if(!supabase)setTaskSyncError("Tasks are stored on this device only. Configure Supabase to sync across devices.");return;}
   const client=supabase;
   const wid=workspaceId;
+  const saveVersion=taskLocalVersionRef.current;
   const rows=v.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null,updated_at:new Date().toISOString()}));
   setTaskSyncStatus("saving");setTaskSyncError("");
   const sync=taskSyncQueueRef.current.catch(()=>undefined).then(async()=>{
