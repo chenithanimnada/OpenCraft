@@ -1,8 +1,8 @@
 import {useEffect,useMemo,useState,type KeyboardEvent} from "react";
-import {BookOpen,CalendarDays,CheckCheck,FileText,Folder,Grid2X2,Search,Settings2,Star,Tag,Users,Zap} from "lucide-react";
+import {BookOpen,BrainCircuit,CalendarDays,CheckCheck,FileText,Folder,Grid2X2,Search,Settings2,Star,Tag,Users,Zap} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 
-type Page="Home"|"All Docs"|"Tasks"|"Calendar"|"Connections"|"Shared with Me"|"Templates"|"Starred"|"Unsorted"|"Tags"|"Settings";
+type Page="Home"|"All Docs"|"Tasks"|"Calendar"|"Connections"|"LLM Lab"|"Shared with Me"|"Templates"|"Starred"|"Unsorted"|"Tags"|"Settings";
 type QuickDocument={id:string;title:string;folder:string;isTemplate?:boolean;dailyNoteDate?:string};
 type Item={id:string;title:string;detail:string;group:"Views"|"Documents";Icon:LucideIcon;action:()=>void};
 type Props={documents:QuickDocument[];onNavigate:(page:Page)=>void;onOpenDocument:(id:string)=>void;onOpenToday:()=>void;onClose:()=>void};
@@ -21,7 +21,8 @@ export function QuickOpen({documents,onNavigate,onOpenDocument,onOpenToday,onClo
    {page:"Templates",title:"My Templates",detail:"Reusable document templates",Icon:BookOpen},
    {page:"Unsorted",title:"Unsorted",detail:"Documents without a folder",Icon:Folder},
    {page:"Tags",title:"All Tags",detail:"Browse tags",Icon:Tag},
-   {page:"Connections",title:"Connections",detail:"MCP connections",Icon:Zap},
+   {page:"Connections",title:"Connections",detail:"Connect your apps",Icon:Zap},
+   {page:"LLM Lab",title:"LLM Lab",detail:"Explore how language models work",Icon:BrainCircuit},
    {page:"Settings",title:"Settings",detail:"Workspace and account settings",Icon:Settings2}
   ];
   const views:Item[]=pages.map(item=>({id:"view:"+item.page,title:item.title,detail:item.detail,group:"Views",Icon:item.Icon,action:()=>onNavigate(item.page)}));

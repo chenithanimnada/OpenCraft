@@ -124,7 +124,8 @@ async function sendInvite(request: Request, env: Env): Promise<Response> {
     return json({ emailSent: false, reason: "Email sender is not configured. Copy the invitation link instead." }, 503);
   }
 
-  const origin = new URL(request.url).origin;
+  const forwardedPublicOrigin = request.headers.get("X-OpenCraft-Public-Origin");
+  const origin = forwardedPublicOrigin === "https://opencraft.pages.dev" ? forwardedPublicOrigin : new URL(request.url).origin;
   const inviteUrl = origin + "/?invite=" + encodeURIComponent(body.token);
   const safeEmail = escapeHtml(body.email);
   const response = await fetch("https://api.resend.com/emails", {
