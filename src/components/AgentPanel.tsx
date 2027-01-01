@@ -578,7 +578,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
     {liveStatus&&<p className="agent-live-status" role="status">{liveStatus}</p>}
     {liveError&&<p className="agent-live-error" role="alert">{liveError}</p>}
     {liveTranscript.length>0&&<div className="agent-live-captions" aria-live="polite">{liveTranscript.slice(-6).map(item=><p key={item.id} className={item.source}><b>{item.source==="user"?"You":"Gemini"}</b><span>{item.text}</span></p>)}</div>}
-    <audio ref={liveAudioRef} autoPlay playsInline/>
+    <audio ref={liveAudioRef} autoPlay playsInline controls aria-label="Gemini Live audio"/>
    </section>
    <section className="agent-tool-controls">
     <details className="agent-permissions">
