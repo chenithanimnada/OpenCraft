@@ -11,6 +11,16 @@ OpenCraft is an independent, open-source workspace for documents, tasks, plannin
 - Supabase (Postgres, Auth and Row Level Security) — database provisioned; app integration in progress
 - Cloudflare Workers static assets
 
+## Production hosting
+
+The production Pages project is connected to this repository's `main` branch and builds the Vite app from `dist/`.
+
+- Pages URL: https://opencraft-d1p.pages.dev
+- The original Worker endpoint remains available at https://opencraft.chenithaheremail.workers.dev
+- The Pages Function under `functions/api/` forwards app API requests to the existing Worker.
+
+Cloudflare assigned the Pages subdomain `opencraft-d1p.pages.dev`; the shorter `opencraft.pages.dev` hostname was not available in the Pages namespace.
+
 ## Development
 
 ```bash
