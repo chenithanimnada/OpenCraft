@@ -113,7 +113,7 @@ export function AISettingsPanel(){
   <section className="ai-config-card">
    <header><span className="ai-config-icon voice"><Volume2 size={17}/></span><div><h3>Voice · Text to speech</h3><p>Choose how OpenCraft reads AI replies aloud.</p></div><span className="ai-config-badge ready">Available</span></header>
    <div className="ai-config-fields">
-    <label>Speech engine<select value={ttsEngine} onChange={event=>setTtsEngine(event.target.value)}><option value="browser">Built-in browser speech · Free</option><option value="gemini-api">Gemini API · API key</option><option value="vertex-ai">Vertex AI · Google Cloud project</option></select></label>
+    <label>Speech engine<select value={ttsEngine} onChange={event=>{const next=event.target.value;setTtsEngine(next);if(next!=="gemini-api"&&liveCredentialSource==="tts")setLiveCredentialSource("separate");}}><option value="browser">Built-in browser speech · Free</option><option value="gemini-api">Gemini API · API key</option><option value="vertex-ai">Vertex AI · Google Cloud project</option></select></label>
     <label className="ai-remember"><input type="checkbox" checked={autoSpeak} onChange={event=>setAutoSpeak(event.target.checked)}/> Read new AI replies automatically</label>
     {ttsEngine==="gemini-api"&&<>
      <p className="ai-config-note">Uses the Gemini Developer API. This can reuse the Brain key only when Brain is configured with Google's OpenAI-compatible endpoint. Gemini TTS usage is billable according to your Google AI project.</p>
