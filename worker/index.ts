@@ -122,6 +122,58 @@ async function agentApi(request: Request): Promise<Response> {
   try { body = await request.json() as Record<string, unknown>; }
   catch { return json({ error: "Invalid JSON request body" }, 400); }
 
+  if (action === "live-token") {
+    const authorization = request.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A Gemini API key is required to start Live dialogue" }, 401);
+    const apiKey = authorization.slice(7).trim();
+    const model = String(body.model || "gemini-live-1").trim();
+    const voice = String(body.voice || "Fola").trim();
+    const language = String(body.language || "en-US").trim();
+    const systemInstruction = String(body.systemInstruction || "You are OpenCraft Live, a natural, helpful voice assistant. Keep replies conversational and do not perform workspace actions.").trim().slice(0, 3000);
+    if (!["gemini-live-1", "gemini-live-duplex-1"].includes(model)) return json({ error: "Unsupported Live model" }, 400);
+    if (!["Fola", "Kore", "Puck", "Zephyr", "Charon", "Aoede", "Fenrir", "Leda", "Orus"].includes(voice)) return json({ error: "Unsupported Live voice" }, 400);
+    if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){1,3}$/.test(language)) return json({ error: "Language must use a BCP-47 tag such as en-US or si-LK" }, 400);
+    try {
+      const createResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          model,
+          store: false,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: "low",
+            speech_config: [{ voice, language }]
+          }
+        }),
+        signal: request.signal
+      });
+      const createText = await readLimitedText(createResponse, 1000000);
+      let interaction: any = {};
+      try { interaction = JSON.parse(createText); } catch { return json({ error: "Gemini Live returned an unreadable interaction response" }, 502); }
+      if (!createResponse.ok) return json({ error: interaction?.error?.message || interaction?.message || "Could not create a Gemini Live interaction (HTTP " + createResponse.status + ")" }, createResponse.status);
+      const interactionId = String(interaction?.id || "");
+      if (!interactionId || interactionId.length > 300) return json({ error: "Gemini Live did not return an interaction ID" }, 502);
+      const expireTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      const newSessionExpireTime = new Date(Date.now() + 60 * 1000).toISOString();
+      const tokenResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions/" + encodeURIComponent(interactionId) + "/auth_tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ uses: 1, expireTime, newSessionExpireTime }),
+        signal: request.signal
+      });
+      const tokenText = await readLimitedText(tokenResponse, 1000000);
+      let tokenPayload: any = {};
+      try { tokenPayload = JSON.parse(tokenText); } catch { return json({ error: "Gemini Live token service returned an unreadable response" }, 502); }
+      if (!tokenResponse.ok) return json({ error: tokenPayload?.error?.message || tokenPayload?.message || "Could not mint a Gemini Live session token (HTTP " + tokenResponse.status + ")" }, tokenResponse.status);
+      const authToken = String(tokenPayload?.auth_token || "");
+      if (!authToken) return json({ error: "Gemini Live did not return an ephemeral session token" }, 502);
+      return json({ interactionId, authToken, model, tokenExpiresAt: expireTime, newSessionExpiresAt: newSessionExpireTime });
+    } catch {
+      return json({ error: "Gemini Live session setup failed. Check the Google Gemini API key and project access." }, 502);
+    }
+  }
+
   if (action === "tts") {
     const authorization = request.headers.get("Authorization") || "";
     if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A Google Gemini API key is required" }, 401);
