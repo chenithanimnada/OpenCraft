@@ -124,21 +124,28 @@ async function agentApi(request: Request): Promise<Response> {
 
   if (action === "tts") {
     const authorization = request.headers.get("Authorization") || "";
-    if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A Google Cloud API key is required" }, 401);
+    if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A Google Gemini API key is required" }, 401);
     const apiKey = authorization.slice(7).trim();
+    const provider = String(body.provider || "gemini-api");
     const projectId = String(body.projectId || "").trim();
     const location = String(body.location || "global").trim();
     const model = String(body.model || "gemini-3.8-flash-lite-tts").trim();
     const text = String(body.text || "").trim();
     const voice = String(body.voice || "Kore").trim();
     const style = String(body.style || "").trim().slice(0, 300);
-    if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) return json({ error: "Enter a valid Google Cloud project ID" }, 400);
-    if (!["global", "us", "eu"].includes(location)) return json({ error: "TTS location must be global, us or eu" }, 400);
+    if (!["gemini-api", "vertex-ai"].includes(provider)) return json({ error: "Unsupported Gemini TTS provider" }, 400);
     if (!["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"].includes(model)) return json({ error: "Unsupported Gemini TTS model" }, 400);
     if (!text || text.length > 12000) return json({ error: "Speech text must contain between 1 and 12,000 characters" }, 400);
     if (!["Kore", "Aoede", "Charon", "Fenrir", "Puck", "Leda", "Orus", "Zephyr"].includes(voice)) return json({ error: "Unsupported prebuilt voice" }, 400);
-    const host = location === "us" ? "https://aiplatform.us.rep.googleapis.com" : location === "eu" ? "https://aiplatform.eu.rep.googleapis.com" : "https://aiplatform.googleapis.com";
-    const target = host + "/v1/projects/" + encodeURIComponent(projectId) + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent";
+    let target = "";
+    if (provider === "gemini-api") {
+      target = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+    } else {
+      if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) return json({ error: "Enter a valid Google Cloud project ID" }, 400);
+      if (!["global", "us", "eu"].includes(location)) return json({ error: "Vertex AI TTS location must be global, us or eu" }, 400);
+      const host = location === "us" ? "https://aiplatform.us.rep.googleapis.com" : location === "eu" ? "https://aiplatform.eu.rep.googleapis.com" : "https://aiplatform.googleapis.com";
+      target = host + "/v1/projects/" + encodeURIComponent(projectId) + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent";
+    }
     const part: Record<string, unknown> = { text };
     if (style) part.speechMetadata = { speaker: "Narrator", style };
     const payload = {
@@ -161,10 +168,9 @@ async function agentApi(request: Request): Promise<Response> {
         headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" }
       });
     } catch {
-      return json({ error: "Gemini TTS could not be reached. Check the Google Cloud project, API key, enabled API and region." }, 502);
+      return json({ error: "Gemini TTS could not be reached. Check the Google API key, enabled API and provider configuration." }, 502);
     }
   }
-
   if (action === "search") {
     const query = String(body.query || "").trim();
     if (!query || query.length > 500) return json({ error: "Search query must be between 1 and 500 characters" }, 400);
