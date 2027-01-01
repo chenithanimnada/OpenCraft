@@ -59,7 +59,7 @@ export function AISettingsPanel(){
   const key=sharedBrainKey&&canShareBrainKey?brainKey.trim():ttsKey.trim();
   if(!key){setTtsStatus("Add a Google Cloud API key, or choose Browser speech.");return;}
   if(!ttsProject.trim()){setTtsStatus("Enter the Google Cloud project ID for Gemini TTS.");return;}
-  setTestingTts(true);setTtsStatus("");
+  save();setTestingTts(true);setTtsStatus("");
   try{
    const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({projectId:ttsProject.trim(),location:ttsLocation,model:ttsModel,voice:ttsVoice,style:ttsStyle,text:"OpenCraft text to speech is connected."})});
    const payload=await response.json().catch(()=>({}));
