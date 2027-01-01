@@ -122,7 +122,7 @@ export default function App(){
  try{localStorage.setItem(workspaceTaskKey,JSON.stringify(mappedTasks));}catch(error){console.warn("Workspace task cache update failed",error);}
  if(!localImportError&&!pendingTaskDeletesRef.current.length&&!pendingTaskUpsertsRef.current.length){
   setTaskSyncStatus("synced");setTaskSyncError("");
-  try{localStorage.setItem(legacyOwnerKey,authUser.id+":"+wid);}catch{}
+  if(legacyTasks.length){try{localStorage.setItem(legacyOwnerKey,authUser.id+":"+wid);}catch{}}
  }else if(!localImportError){
   setTaskSyncStatus("error");setTaskSyncError("Some task changes are still waiting to sync. Your local recovery copy has been kept; use Retry sync when the workspace is available.");
  }
