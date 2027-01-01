@@ -179,7 +179,7 @@ function renderLinks(text:string){
  const parts=text.split(/(https?:\/\/[^\s<>)\]]+)/g);
  return parts.map((part,index)=>/^https?:\/\//.test(part)?<a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a>:part);
 }
-export function AgentPanel({documentTitle,documentText,documents,onClose,onInsert,onCreateTask,onSaveNote}:Props){
+export function AgentPanel({documentTitle,documentText,documents,onClose,onInsert,onCreateTask,onSaveNote,onCreateDocument}:Props){
  const [apiKey,setApiKey]=useState(readKey);
  const [remember,setRemember]=useState(()=>{try{return localStorage.getItem(REMEMBER)==="true"&&!!localStorage.getItem(KEY);}catch{return false;}});
  const [endpoint,setEndpoint]=useState(()=>{try{return localStorage.getItem(BASE)||DEFAULT_URL;}catch{return DEFAULT_URL;}});
