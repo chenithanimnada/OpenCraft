@@ -165,7 +165,7 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           const dayTasks = datedTasks.filter(task =>
             task.calendarDate === key ||
             task.deadlineDate === key ||
-            (key === todayKey && !task.done && !!task.calendarDate && task.calendarDate < firstVisibleDate)
+            (key === todayKey && !task.done && ((!!task.calendarDate && task.calendarDate < firstVisibleDate) || (!!task.deadlineDate && task.deadlineDate < firstVisibleDate)))
           );
           const monthStart = index === 0 || date.getDate() === 1;
           const monthTitle = new Intl.DateTimeFormat("en", {month:"long",year:"numeric"}).format(date);
