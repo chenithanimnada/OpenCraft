@@ -1,4 +1,5 @@
 import {useState,type FormEvent} from "react";
+import {AutomationConnections} from "@/components/AutomationConnections";
 import {Activity, Plus, Trash2, X, Zap} from "lucide-react";
 
 type ConnectionKind = "MCP" | "API";
@@ -190,6 +191,7 @@ export function ConnectionsView({documents}:Props) {
         <details className="connections-explainer"><summary>What about a WhatsApp bot?</summary><p>Two-way bot messaging needs Meta's WhatsApp Cloud API, a business phone number, a webhook and secure server-side tokens. Message charges may apply.</p><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/" target="_blank" rel="noreferrer">Meta WhatsApp Cloud API ↗</a></details>
       </article>
     </div>
+    <AutomationConnections/>
     {shareStatus&&<p className="connections-share-status" role="status">{shareStatus}</p>}
     {fallbackPrompt&&<textarea className="connections-fallback-prompt" aria-label="Prompt to copy into ChatGPT" value={fallbackPrompt} readOnly onFocus={event=>event.currentTarget.select()}/>}
     <details className="connections-advanced">
