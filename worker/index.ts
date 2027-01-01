@@ -9,6 +9,81 @@ export interface Env {
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("Origin");
+  return !origin || origin === new URL(request.url).origin;
+}
+
+function publicHttpsUrl(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return null;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        host.endsWith(".internal") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return null;
+    return url;
+  } catch { return null; }
+}
+
+async function agentApi(request: Request): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!sameOrigin(request)) return json({ error: "Cross-origin requests are not allowed" }, 403);
+  const action = new URL(request.url).pathname.slice("/api/agent/".length);
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return json({ error: "Invalid JSON request body" }, 400); }
+
+  if (action === "search") {
+    const query = String(body.query || "").trim();
+    if (!query || query.length > 500) return json({ error: "Search query must be between 1 and 500 characters" }, 400);
+    try {
+      const upstream = await fetch("https://s.jina.ai/" + encodeURIComponent(query), {
+        headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: request.signal
+      });
+      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    } catch { return json({ error: "The web-search service could not be reached. Try again shortly." }, 502); }
+  }
+
+  if (action === "read") {
+    const target = publicHttpsUrl(String(body.url || ""));
+    if (!target) return json({ error: "Only public HTTPS web pages can be read" }, 400);
+    try {
+      const upstream = await fetch("https://r.jina.ai/" + target.href, {
+        headers: { Accept: "text/plain", "X-Return-Format": "markdown" }, signal: request.signal
+      });
+      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    } catch { return json({ error: "The page-reading service could not be reached. Try again shortly." }, 502); }
+  }
+
+  if (action !== "models" && action !== "chat") return json({ error: "Unknown agent API action" }, 404);
+  const authorization = request.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A provider API key is required" }, 401);
+  const endpoint = publicHttpsUrl(String(body.endpoint || ""));
+  if (!endpoint) return json({ error: "Provider endpoint must be a public HTTPS URL on port 443" }, 400);
+  endpoint.pathname = endpoint.pathname.replace(/\/+$/, "");
+  endpoint.search = "";
+  endpoint.hash = "";
+  const target = new URL(endpoint.href + (action === "models" ? "/models" : "/chat/completions"));
+  const init: RequestInit = {
+    method: "GET", headers: { Authorization: authorization, Accept: "application/json" },
+    redirect: "manual", signal: request.signal
+  };
+  if (action === "chat") {
+    if (!body.request || typeof body.request !== "object" || Array.isArray(body.request)) return json({ error: "Chat request payload is missing" }, 400);
+    init.method = "POST";
+    init.headers = { Authorization: authorization, Accept: "application/json", "Content-Type": "application/json" };
+    init.body = JSON.stringify(body.request);
+  }
+  try {
+    const upstream = await fetch(target, init);
+    const headers = new Headers();
+    headers.set("Content-Type", upstream.headers.get("Content-Type") || "application/json");
+    headers.set("Cache-Control", "no-store");
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch { return json({ error: "Could not connect to the selected AI provider. Check the endpoint and try again." }, 502); }
+}
+
+
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes)).map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -71,6 +146,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/health") return json({ ok: true, app: "OpenCraft" });
     if (url.pathname === "/api/send-invite") return sendInvite(request, env);
+    if (url.pathname.startsWith("/api/agent/")) return agentApi(request);
     return env.ASSETS.fetch(request);
   }
 };
