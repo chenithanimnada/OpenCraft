@@ -292,16 +292,17 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onOpenA
   setSpeakingIndex(null);
  };
  const toggleSpeech=async(text:string,index:number)=>{
-  const ttsEngine=localStorage.getItem("oc-ai-tts-engine")||"browser";
+  const savedEngine=localStorage.getItem("oc-ai-tts-engine")||"browser";
+  const ttsProvider=savedEngine==="google-cloud"?"vertex-ai":savedEngine;
   if(speakingIndex===index){stopSpeech();return;}
   stopSpeech();
-  if(ttsEngine==="google-cloud"){
+  if(ttsProvider==="gemini-api"||ttsProvider==="vertex-ai"){
    const apiKey=readTtsKey();
    const projectId=localStorage.getItem("oc-ai-tts-project")||"";
-   if(!apiKey||!projectId){setError("Gemini TTS needs a Google Cloud API key and project ID. Configure it in AI & Voice settings.");onOpenAiSettings();return;}
+   if(!apiKey||(ttsProvider==="vertex-ai"&&!projectId)){setError(ttsProvider==="vertex-ai"?"Vertex AI TTS needs a Google Cloud API key and project ID.":"Gemini TTS needs a Google API key. Configure it in AI & Voice settings.");onOpenAiSettings();return;}
    setSpeakingIndex(index);setError("");setStatus("Generating speech with Gemini TTS…");
    try{
-    const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({projectId,location:localStorage.getItem("oc-ai-tts-location")||"global",model:localStorage.getItem("oc-ai-tts-model")||"gemini-3.8-flash-lite-tts",voice:localStorage.getItem("oc-ai-tts-voice")||"Kore",style:localStorage.getItem("oc-ai-tts-style")||"",text:cleanSpeechText(text).slice(0,12000)})});
+    const response=await fetch("/api/agent/tts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({provider:ttsProvider,...(ttsProvider==="vertex-ai"?{projectId,location:localStorage.getItem("oc-ai-tts-location")||"global"}:{}),model:localStorage.getItem("oc-ai-tts-model")||"gemini-3.8-flash-lite-tts",voice:localStorage.getItem("oc-ai-tts-voice")||"Kore",style:localStorage.getItem("oc-ai-tts-style")||"",text:cleanSpeechText(text).slice(0,12000)})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload?.error?.message||(typeof payload?.error==="string"?payload.error:"")||payload?.message||("Gemini TTS returned HTTP "+response.status));
     const parts=payload?.candidates?.[0]?.content?.parts||[];
