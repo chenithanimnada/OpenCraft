@@ -125,7 +125,8 @@ async function sendInvite(request: Request, env: Env): Promise<Response> {
   }
 
   const forwardedPublicOrigin = request.headers.get("X-OpenCraft-Public-Origin");
-  const origin = forwardedPublicOrigin === "https://opencraft.pages.dev" ? forwardedPublicOrigin : new URL(request.url).origin;
+  const allowedPublicOrigins = ["https://opencraft.pages.dev", "https://opencraft-d1p.pages.dev"];
+  const origin = forwardedPublicOrigin && allowedPublicOrigins.includes(forwardedPublicOrigin) ? forwardedPublicOrigin : new URL(request.url).origin;
   const inviteUrl = origin + "/?invite=" + encodeURIComponent(body.token);
   const safeEmail = escapeHtml(body.email);
   const response = await fetch("https://api.resend.com/emails", {
