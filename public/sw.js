@@ -1,4 +1,4 @@
-const CACHE_NAME = "opencraft-shell-v1";
+const CACHE_NAME = "opencraft-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(["/", "/index.html"])).catch(() => undefined));
@@ -11,6 +11,17 @@ self.addEventListener("activate", (event) => {
       .then(() => self.clients.claim())
   );
 });
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) { await client.focus(); return; }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow("/");
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);

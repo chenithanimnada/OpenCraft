@@ -8,6 +8,7 @@ export type CalendarTask = {
   date: string;
   dueDate?: string;
   deadlineDate?: string;
+  calendarDate?: string;
 };
 export type CalendarNote = {
   id: string;
@@ -21,13 +22,28 @@ type Props = {
   onToggleTask: (id: string) => void;
   onAddTask: (title: string, dateKey: string) => void;
   onCreateDailyNote: (dateKey: string) => void;
+  onOpenTask: (id:string)=>void;
 };
 
 function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
+function addCalendarDays(date: Date, amount: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + amount);
+  return next;
+}
+function taskCalendarDate(task: CalendarTask, today: Date): string | undefined {
+  if (task.dueDate) return task.dueDate;
+  if (task.date === "Today") return dateKey(today);
+  if (task.date === "Tomorrow") return dateKey(addCalendarDays(today, 1));
+  const match = task.date.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:,\s*(\d{4}))?$/);
+  if (!match) return undefined;
+  const parsed = new Date(match[1] + " " + match[2] + " " + (match[3] || today.getFullYear()) + " 12:00:00");
+  return Number.isNaN(parsed.getTime()) ? undefined : dateKey(parsed);
+}
 
-function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, onAddTask, onCreateDailyNote}: {
+function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, onAddTask, onCreateDailyNote, onOpenTask}: {
   date: Date;
   tasks: CalendarTask[];
   notes: CalendarNote[];
@@ -36,6 +52,7 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
   onToggleTask: (id: string) => void;
   onAddTask: (title: string, dateKey: string) => void;
   onCreateDailyNote: (dateKey: string) => void;
+  onOpenTask:(id:string)=>void;
 }) {
   const [addingTask, setAddingTask] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
@@ -70,10 +87,12 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
       </div>
       <div className="calendar-date-content">
         {showTasks && tasks.map(task => (
-          <button type="button" className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id} onClick={() => onToggleTask(task.id)}>
-            <span className="calendar-task-checkbox">{task.done && <Check size={11}/>}</span>
-            <span className="calendar-task-title">{task.title}</span>{task.deadlineDate&&<small className="calendar-task-deadline">Deadline · {new Intl.DateTimeFormat("en",{month:"short",day:"numeric"}).format(new Date(task.deadlineDate+"T12:00:00"))}</small>}
-          </button>
+          <div className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id}>
+            <button type="button" className="calendar-task-checkbox" aria-label={task.done?"Mark task incomplete":"Mark task complete"} onClick={() => onToggleTask(task.id)}>{task.done && <Check size={11}/>}</button>
+            <button type="button" className="calendar-task-title" onClick={()=>onOpenTask(task.id)}>{task.title}</button>
+            {task.deadlineDate&&task.deadlineDate===key&&<small className="calendar-task-deadline">Deadline</small>}
+            {task.calendarDate===key&&<small className="calendar-task-deadline">Scheduled</small>}
+          </div>
         ))}
         {showDailyNotes && dayNotes.map(note => (
           <button type="button" className="calendar-note-entry" key={note.id} onClick={() => onCreateDailyNote(key)}>
@@ -96,23 +115,17 @@ function DayRow({date, tasks, notes, showTasks, showDailyNotes, onToggleTask, on
   );
 }
 
-export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCreateDailyNote}: Props) {
+export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCreateDailyNote, onOpenTask}: Props) {
   const [daysBefore, setDaysBefore] = useState(0);
   const [monthsShown, setMonthsShown] = useState(0);
   const [showDailyNotes, setShowDailyNotes] = useState(true);
   const [showTasks, setShowTasks] = useState(true);
-  const [showEvents, setShowEvents] = useState(false);
 
   const today = new Date();
   today.setHours(12,0,0,0);
   const firstDate = new Date(today);
   firstDate.setDate(firstDate.getDate() - daysBefore);
-  const initialEnd = new Date(today);
-  initialEnd.setDate(initialEnd.getDate() + 6);
-  const nextMonthFirst = new Date(today.getFullYear(), today.getMonth() + 1, 1, 12);
-  const finalEnd = monthsShown === 0
-    ? initialEnd
-    : new Date(nextMonthFirst.getFullYear(), nextMonthFirst.getMonth() + monthsShown, 0, 12);
+  const finalEnd = new Date(today.getFullYear(), today.getMonth() + monthsShown + 1, 0, 12);
   const dates: Date[] = [];
   const cursor = new Date(firstDate);
   while (cursor <= finalEnd) {
@@ -120,7 +133,10 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
     cursor.setDate(cursor.getDate() + 1);
   };
 
-  const ongoingTasks = tasks.filter(task => !task.dueDate && !task.deadlineDate && task.date !== "Today" && task.date !== "Tomorrow");
+  const datedTasks = tasks.map(task => ({...task, calendarDate:taskCalendarDate(task,today)}));
+  const firstVisibleDate = dateKey(firstDate);
+  const todayKey = dateKey(today);
+  const ongoingTasks = datedTasks.filter(task => !task.calendarDate && !task.deadlineDate);
 
   return (
     <section className="calendar-view">
@@ -129,7 +145,6 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
         <div className="calendar-filters" role="group" aria-label="Calendar filters">
           <button type="button" className={"calendar-filter" + (showDailyNotes ? " is-selected" : "")} aria-pressed={showDailyNotes} onClick={() => setShowDailyNotes(value => !value)}><i/>Daily Notes</button>
           <button type="button" className={"calendar-filter" + (showTasks ? " is-selected" : "")} aria-pressed={showTasks} onClick={() => setShowTasks(value => !value)}><i/>Tasks</button>
-          <button type="button" className={"calendar-filter" + (showEvents ? " is-selected" : "")} aria-pressed={showEvents} onClick={() => setShowEvents(value => !value)}><i/>Events</button>
         </div>
       </div>
 
@@ -140,10 +155,11 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
           <div className="calendar-ongoing-label">Ongoing</div>
           <div className="calendar-ongoing-items">
             {ongoingTasks.map(task => (
-              <button type="button" className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id} onClick={() => onToggleTask(task.id)}>
-                <span className="calendar-task-checkbox">{task.done && <Check size={11}/>}</span>
-                <span className="calendar-task-title">{task.title}</span>{task.deadlineDate&&<small className="calendar-task-deadline">Deadline · {new Intl.DateTimeFormat("en",{month:"short",day:"numeric"}).format(new Date(task.deadlineDate+"T12:00:00"))}</small>}
-              </button>
+              <div className={"calendar-task-entry" + (task.done ? " is-complete" : "")} key={task.id}>
+                <button type="button" className="calendar-task-checkbox" aria-label={task.done?"Mark task incomplete":"Mark task complete"} onClick={() => onToggleTask(task.id)}>{task.done && <Check size={11}/>}</button>
+                <button type="button" className="calendar-task-title" onClick={()=>onOpenTask(task.id)}>{task.title}</button>
+                {task.deadlineDate&&<small className="calendar-task-deadline">Deadline</small>}
+              </div>
             ))}
           </div>
         </section>
@@ -152,22 +168,17 @@ export function CalendarView({tasks, dailyNotes, onToggleTask, onAddTask, onCrea
       <div className="calendar-date-list">
         {dates.map((date, index) => {
           const key = dateKey(date);
-          const todayKey = dateKey(today);
-          const tomorrow = new Date(today);
-          tomorrow.setDate(tomorrow.getDate() + 1);
-          const tomorrowKey = dateKey(tomorrow);
-          const dayTasks = tasks.filter(task =>
-            task.dueDate === key ||
+          const dayTasks = datedTasks.filter(task =>
+            task.calendarDate === key ||
             task.deadlineDate === key ||
-            (key === todayKey && !task.done && !!task.dueDate && task.dueDate < todayKey) ||
-            (!task.dueDate && ((key === todayKey && task.date === "Today") || (key === tomorrowKey && task.date === "Tomorrow")))
+            (key === todayKey && !task.done && ((!!task.calendarDate && task.calendarDate < firstVisibleDate) || (!!task.deadlineDate && task.deadlineDate < firstVisibleDate)))
           );
           const monthStart = index === 0 || date.getDate() === 1;
           const monthTitle = new Intl.DateTimeFormat("en", {month:"long",year:"numeric"}).format(date);
           return (
             <div key={key}>
               {monthStart && index > 0 && <div className="calendar-month-divider">{monthTitle}</div>}
-              <DayRow date={date} tasks={dayTasks} notes={dailyNotes} showTasks={showTasks} showDailyNotes={showDailyNotes} onToggleTask={onToggleTask} onAddTask={onAddTask} onCreateDailyNote={onCreateDailyNote}/>
+              <DayRow date={date} tasks={dayTasks} notes={dailyNotes} showTasks={showTasks} showDailyNotes={showDailyNotes} onToggleTask={onToggleTask} onAddTask={onAddTask} onCreateDailyNote={onCreateDailyNote} onOpenTask={onOpenTask}/>
             </div>
           );
         })}

@@ -4,10 +4,11 @@ import type {LucideIcon} from "lucide-react";
 
 type Page="Home"|"All Docs"|"Tasks"|"Calendar"|"Connections"|"LLM Lab"|"Shared with Me"|"Templates"|"Starred"|"Unsorted"|"Tags"|"Settings";
 type QuickDocument={id:string;title:string;folder:string;isTemplate?:boolean;dailyNoteDate?:string};
-type Item={id:string;title:string;detail:string;group:"Views"|"Documents";Icon:LucideIcon;action:()=>void};
-type Props={documents:QuickDocument[];onNavigate:(page:Page)=>void;onOpenDocument:(id:string)=>void;onOpenToday:()=>void;onClose:()=>void};
+type QuickTask={id:string;title:string;done:boolean;dueDate?:string;deadlineDate?:string};
+type Item={id:string;title:string;detail:string;group:"Views"|"Documents"|"Tasks";Icon:LucideIcon;action:()=>void};
+type Props={documents:QuickDocument[];tasks?:QuickTask[];onNavigate:(page:Page)=>void;onOpenDocument:(id:string)=>void;onOpenTask?:(id:string)=>void;onOpenToday:()=>void;onClose:()=>void};
 
-export function QuickOpen({documents,onNavigate,onOpenDocument,onOpenToday,onClose}:Props){
+export function QuickOpen({documents,tasks=[],onNavigate,onOpenDocument,onOpenTask,onOpenToday,onClose}:Props){
  const [query,setQuery]=useState("");
  const [activeIndex,setActiveIndex]=useState(0);
  const items=useMemo<Item[]>(()=>{
@@ -28,8 +29,9 @@ export function QuickOpen({documents,onNavigate,onOpenDocument,onOpenToday,onClo
   const views:Item[]=pages.map(item=>({id:"view:"+item.page,title:item.title,detail:item.detail,group:"Views",Icon:item.Icon,action:()=>onNavigate(item.page)}));
   views.unshift({id:"daily:today",title:"Today's Daily Note",detail:"Open or create today's note",group:"Views",Icon:CalendarDays,action:onOpenToday});
   const docs:Item[]=documents.filter(doc=>!doc.isTemplate).map(doc=>({id:"doc:"+doc.id,title:doc.title,detail:doc.dailyNoteDate?"Daily Note · "+doc.dailyNoteDate:doc.folder||"Unsorted",group:"Documents",Icon:doc.dailyNoteDate?CalendarDays:FileText,action:()=>onOpenDocument(doc.id)}));
-  return [...views,...docs];
- },[documents,onNavigate,onOpenDocument,onOpenToday]);
+  const taskItems:Item[]=tasks.map(task=>({id:"task:"+task.id,title:task.title,detail:[task.done?"Completed":"Task",task.dueDate?("Scheduled "+task.dueDate):"",task.deadlineDate?("Deadline "+task.deadlineDate):""].filter(Boolean).join(" · "),group:"Tasks",Icon:CheckCheck,action:()=>onOpenTask?.(task.id)}));
+  return [...views,...docs,...taskItems];
+ },[documents,tasks,onNavigate,onOpenDocument,onOpenTask,onOpenToday]);
  const filtered=useMemo(()=>{const value=query.trim().toLowerCase();return (value?items.filter(item=>(item.title+" "+item.detail).toLowerCase().includes(value)):items).slice(0,30);},[items,query]);
  useEffect(()=>setActiveIndex(0),[query]);
  const choose=(index:number)=>{const item=filtered[index];if(!item)return;item.action();onClose();};
@@ -42,7 +44,7 @@ export function QuickOpen({documents,onNavigate,onOpenDocument,onOpenToday,onClo
  let lastGroup="";
  return <div className="quick-open-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
   <section className="quick-open-dialog" role="dialog" aria-modal="true" aria-label="Quick Open">
-   <label className="quick-open-search"><Search size={18}/><input autoFocus value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={handleKeyDown} placeholder="Search documents or go to…" aria-label="Search documents or go to"/></label>
+   <label className="quick-open-search"><Search size={18}/><input autoFocus value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={handleKeyDown} placeholder="Search documents, tasks or go to…" aria-label="Search documents, tasks or go to"/></label>
    <div className="quick-open-results" role="listbox" aria-label="Quick Open results">
     {filtered.map((item,index)=>{const showGroup=lastGroup!==item.group;lastGroup=item.group;return <div key={item.id}>{showGroup&&<div className="quick-open-group-label">{item.group}</div>}<button type="button" role="option" aria-selected={activeIndex===index} className={"quick-open-result"+(activeIndex===index?" is-active":"")} onMouseEnter={()=>setActiveIndex(index)} onClick={()=>choose(index)}><span className="quick-open-result-icon"><item.Icon size={16}/></span><span className="quick-open-result-copy"><strong>{item.title}</strong><small>{item.detail}</small></span>{item.group==="Views"&&<span className="quick-open-result-hint">Go to</span>}</button></div>;})}
     {filtered.length===0&&<div className="quick-open-empty">No results</div>}

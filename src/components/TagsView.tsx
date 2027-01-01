@@ -100,7 +100,7 @@ export function TagsView({
           <div className="tags-document-labels">
             {doc.tags.map(tag=><button type="button" key={tag} onClick={()=>onSelectTag(tag)} className="tags-document-label">#{tag}</button>)}
           </div>
-          <button type="button" className="tags-document-open-small" onClick={()=>onOpenDocument(doc.id)} aria-label={"Open "+doc.title}>↗</button>
+          <button type="button" className="tags-document-open-small" onClick={()=>doc.kind==="task"?onOpenTask(doc.id):onOpenDocument(doc.id)} aria-label={(doc.kind==="task"?"Open task ":"Open ")+doc.title}>↗</button>
         </div>
       </article>)}
     </div>}

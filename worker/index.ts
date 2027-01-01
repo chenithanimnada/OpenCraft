@@ -122,6 +122,107 @@ async function agentApi(request: Request): Promise<Response> {
   try { body = await request.json() as Record<string, unknown>; }
   catch { return json({ error: "Invalid JSON request body" }, 400); }
 
+  if (action === "live-token") {
+    const authorization = request.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A Gemini API key is required to start Live dialogue" }, 401);
+    const apiKey = authorization.slice(7).trim();
+    const model = String(body.model || "gemini-live-1").trim();
+    const voice = String(body.voice || "Fola").trim();
+    const language = String(body.language || "en-US").trim();
+    const systemInstruction = String(body.systemInstruction || "You are OpenCraft Live, a natural, helpful voice assistant. Keep replies conversational and do not perform workspace actions.").trim().slice(0, 3000);
+    if (!["gemini-live-1", "gemini-live-duplex-1"].includes(model)) return json({ error: "Unsupported Live model" }, 400);
+    if (!["Fola", "Kore", "Puck", "Zephyr", "Charon", "Aoede", "Fenrir", "Leda", "Orus"].includes(voice)) return json({ error: "Unsupported Live voice" }, 400);
+    if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){1,3}$/.test(language)) return json({ error: "Language must use a BCP-47 tag such as en-US or si-LK" }, 400);
+    try {
+      const createResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          model,
+          store: false,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: "low",
+            speech_config: [{ voice, language }]
+          }
+        }),
+        signal: request.signal
+      });
+      const createText = await readLimitedText(createResponse, 1000000);
+      let interaction: any = {};
+      try { interaction = JSON.parse(createText); } catch { return json({ error: "Gemini Live returned an unreadable interaction response" }, 502); }
+      if (!createResponse.ok) return json({ error: interaction?.error?.message || interaction?.message || "Could not create a Gemini Live interaction (HTTP " + createResponse.status + ")" }, createResponse.status);
+      const interactionId = String(interaction?.id || "");
+      if (!interactionId || interactionId.length > 300) return json({ error: "Gemini Live did not return an interaction ID" }, 502);
+      const expireTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      const newSessionExpireTime = new Date(Date.now() + 60 * 1000).toISOString();
+      const tokenResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions/" + encodeURIComponent(interactionId) + "/auth_tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ uses: 1, expireTime, newSessionExpireTime }),
+        signal: request.signal
+      });
+      const tokenText = await readLimitedText(tokenResponse, 1000000);
+      let tokenPayload: any = {};
+      try { tokenPayload = JSON.parse(tokenText); } catch { return json({ error: "Gemini Live token service returned an unreadable response" }, 502); }
+      if (!tokenResponse.ok) return json({ error: tokenPayload?.error?.message || tokenPayload?.message || "Could not mint a Gemini Live session token (HTTP " + tokenResponse.status + ")" }, tokenResponse.status);
+      const authToken = String(tokenPayload?.auth_token || "");
+      if (!authToken) return json({ error: "Gemini Live did not return an ephemeral session token" }, 502);
+      return json({ interactionId, authToken, model, tokenExpiresAt: expireTime, newSessionExpiresAt: newSessionExpireTime });
+    } catch {
+      return json({ error: "Gemini Live session setup failed. Check the Google Gemini API key and project access." }, 502);
+    }
+  }
+
+  if (action === "tts") {
+    const authorization = request.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ") || authorization.length < 12) return json({ error: "A Google Gemini API key is required" }, 401);
+    const apiKey = authorization.slice(7).trim();
+    const provider = String(body.provider || "gemini-api");
+    const projectId = String(body.projectId || "").trim();
+    const location = String(body.location || "global").trim();
+    const model = String(body.model || "gemini-3.8-flash-lite-tts").trim();
+    const text = String(body.text || "").trim();
+    const voice = String(body.voice || "Kore").trim();
+    const style = String(body.style || "").trim().slice(0, 300);
+    if (!["gemini-api", "vertex-ai"].includes(provider)) return json({ error: "Unsupported Gemini TTS provider" }, 400);
+    if (!["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"].includes(model)) return json({ error: "Unsupported Gemini TTS model" }, 400);
+    if (!text || text.length > 12000) return json({ error: "Speech text must contain between 1 and 12,000 characters" }, 400);
+    if (!["Kore", "Aoede", "Charon", "Fenrir", "Puck", "Leda", "Orus", "Zephyr"].includes(voice)) return json({ error: "Unsupported prebuilt voice" }, 400);
+    let target = "";
+    if (provider === "gemini-api") {
+      target = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+    } else {
+      if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) return json({ error: "Enter a valid Google Cloud project ID" }, 400);
+      if (!["global", "us", "eu"].includes(location)) return json({ error: "Vertex AI TTS location must be global, us or eu" }, 400);
+      const host = location === "us" ? "https://aiplatform.us.rep.googleapis.com" : location === "eu" ? "https://aiplatform.eu.rep.googleapis.com" : "https://aiplatform.googleapis.com";
+      target = host + "/v1/projects/" + encodeURIComponent(projectId) + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent";
+    }
+    const speechText = style ? "Speak in this style: " + style + ". Only read the following content; do not say these instructions.\n\n" + text : text;
+    const part: Record<string, unknown> = { text: speechText };
+    const payload = {
+      contents: [{ role: "user", parts: [part] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+      }
+    };
+    try {
+      const upstream = await fetch(target, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(payload),
+        signal: request.signal
+      });
+      const responseText = await readLimitedText(upstream, 12000000);
+      return new Response(responseText, {
+        status: upstream.status,
+        headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" }
+      });
+    } catch {
+      return json({ error: "Gemini TTS could not be reached. Check the Google API key, enabled API and provider configuration." }, 502);
+    }
+  }
   if (action === "search") {
     const query = String(body.query || "").trim();
     if (!query || query.length > 500) return json({ error: "Search query must be between 1 and 500 characters" }, 400);

@@ -2,11 +2,12 @@ import {useEffect,useState,type FormEvent} from "react";
 import type {CSSProperties, ReactNode} from "react";
 import {Bell, Check, ChevronRight, Copy, FileText, Globe, Info, MoreHorizontal, Palette, Plug, Settings2, Sparkles, Tag as TagIcon, Trash2, Users, UserRound, type LucideIcon} from "lucide-react";
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import {AISettingsPanel} from "@/components/AISettingsPanel";
 
 export type SettingsTab =
   | "Appearance & Sound"
   | "Notifications"
-  | "Assistant"
+  | "AI & Voice"
   | "Integrations"
   | "Advanced"
   | "My Spaces"
@@ -87,8 +88,8 @@ const accents: Accent[] = [
   {name:"Gray",value:"#858b94"}
 ];
 
-function Switch({checked,onChange,label}:{checked:boolean;onChange:(value:boolean)=>void;label:string}) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={"settings-switch"+(checked?" is-on":"")} onClick={()=>onChange(!checked)}><span/></button>;
+function Switch({checked,onChange,label,disabled=false}:{checked:boolean;onChange:(value:boolean)=>void;label:string;disabled?:boolean}) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} className={"settings-switch"+(checked?" is-on":"")} onClick={()=>onChange(!checked)}><span/></button>;
 }
 
 function SettingRow({title,description,action}:{title:string;description?:string;action:ReactNode}) {
@@ -109,6 +110,8 @@ function EmptyPage({message}:{message:string}) {
 }
 
 export function SettingsView(props:Props) {
+  const [online,setOnline]=useState(()=>navigator.onLine);
+  useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
   const {
     tab,onTabChange,themeMode,onThemeChange,accentColor,onAccentChange,
     inAppEnabled,browserEnabled,emailEnabled,onInAppChange,onBrowserChange,onEmailChange,
@@ -149,7 +152,7 @@ export function SettingsView(props:Props) {
   const preferenceItems:[SettingsTab,LucideIcon][]=[
     ["Appearance & Sound",Palette],
     ["Notifications",Bell],
-    ["Assistant",Sparkles],
+    ["AI & Voice",Sparkles],
     ["Integrations",Plug],
     ["Advanced",Settings2]
   ];
@@ -211,8 +214,8 @@ export function SettingsView(props:Props) {
           <section className="craft-settings-section">
             <h3>Notifications</h3>
             <SettingRow title="In-app notifications" description="Show activity in the notification panel." action={<Switch checked={inAppEnabled} onChange={onInAppChange} label="In-app notifications"/>}/>
-            <SettingRow title="Push notifications" description="Allow this browser to send desktop notifications." action={<Switch checked={browserEnabled} onChange={onBrowserChange} label="Push notifications"/>}/>
-            <SettingRow title="Email notifications" description="Receive workspace activity by email." action={<Switch checked={emailEnabled} onChange={onEmailChange} label="Email notifications"/>}/>
+            <SettingRow title="Desktop notifications" description="Show alerts while OpenCraft is open. Background push is not configured." action={<Switch checked={browserEnabled} onChange={onBrowserChange} label="Desktop notifications"/>}/>
+            <SettingRow title="Email notifications" description="Email delivery is not available yet." action={<Switch checked={false} onChange={()=>{}} label="Email notifications" disabled/>}/>
           </section>
         </>}
 
@@ -337,24 +340,23 @@ export function SettingsView(props:Props) {
           <h2>Integrations</h2>
           <section className="craft-settings-section">
             <h3>Connected Services</h3>
-            <EmptyPage message="No external services connected."/>
+            <EmptyPage message="No external accounts are linked here. Connections contains manual handoffs and setup drafts, not live account integrations."/>
             <button type="button" className="craft-settings-link craft-settings-open-link" onClick={onOpenConnections}>Open Connections <ChevronRight size={14}/></button>
           </section>
         </>}
 
-        {tab==="Assistant"&&<>
-          <h2>Assistant</h2>
-          <section className="craft-settings-section">
-            <h3>Preferences</h3>
-            <EmptyPage message="No assistant preferences yet."/>
-          </section>
-        </>}
+        {tab==="AI & Voice"&&<AISettingsPanel/>}
 
         {tab==="Advanced"&&<>
           <h2>Advanced</h2>
+          <p className="craft-settings-note">Diagnostics for this browser and the active workspace. These checks do not modify or clear your data.</p>
           <section className="craft-settings-section">
-            <h3>Advanced Settings</h3>
-            <EmptyPage message="No advanced settings yet."/>
+            <h3>Environment</h3>
+            <SettingRow title="Network connection" description={online?"Browser reports an online connection.":"Browser reports that it is offline."} action={<span className="craft-settings-secondary">{online?"Online":"Offline"}</span>}/>
+            <SettingRow title="Active workspace" description={props.currentSpaceName||"No workspace selected"} action={<span className="craft-settings-secondary">{props.currentSpaceId?"Connected":"Local"}</span>}/>
+            <SettingRow title="Secure context" description="Required for microphone and some browser APIs." action={<span className="craft-settings-secondary">{window.isSecureContext?"Available":"Unavailable"}</span>}/>
+            <SettingRow title="Desktop notifications" description="Browser notification permission." action={<span className="craft-settings-secondary">{!("Notification" in window)?"Unsupported":Notification.permission}</span>}/>
+            <SettingRow title="Signed-in account" description={props.authUser?.email||"Not signed in"} action={<span className="craft-settings-secondary">{props.authUser?"Authenticated":"Guest"}</span>}/>
           </section>
         </>}
 
