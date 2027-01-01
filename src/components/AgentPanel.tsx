@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent,type KeyboardEvent} from "react";
 import {readAutomationConnections} from "@/components/AutomationConnections";
 import {Bot,LoaderCircle,Search,Globe,BookOpen,Plus,ExternalLink,Sparkles,X,CheckCircle2,AlertCircle,Wrench} from "lucide-react";
 
@@ -229,6 +229,11 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
   }catch(cause){setError(cause instanceof Error?cause.message:"Could not load models. Check the key, endpoint and browser CORS settings.");}
   finally{setLoadingModels(false);}
  };
+ const handleComposerKeyDown=(event:KeyboardEvent<HTMLTextAreaElement>)=>{
+  if(event.key!=="Enter"||event.shiftKey||event.nativeEvent.isComposing)return;
+  event.preventDefault();
+  if(!busy)void send();
+ };
  const send=async(event?:FormEvent<HTMLFormElement>)=>{
   event?.preventDefault();const question=prompt.trim();
   if(!question||busy)return;
@@ -302,7 +307,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
  return <div className="nim-assistant-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
   <aside className="nim-assistant-panel agent-panel" role="dialog" aria-modal="true" aria-label="OpenCraft agent">
    <header className="nim-assistant-header">
-    <div className="nim-assistant-brand"><span><Bot size={17}/></span><div><b>OpenCraft Agent</b><small>BYOK · Tool calling · Web research</small></div></div>
+    <div className="nim-assistant-brand"><span><Bot size={17}/></span><div><b>OpenCraft Agent</b></div></div>
     <div className="agent-header-actions"><button type="button" onClick={()=>setShowHistory(value=>!value)} title="Chat history">History ({chatSessions.length})</button><button type="button" onClick={newChat} title="New conversation">New chat</button><button type="button" onClick={onClose} aria-label="Close agent"><X size={18}/></button></div>
    </header>
    {showHistory&&<section className="agent-library-drawer"><div className="agent-library-tabs"><b>Recent chats</b><span>{savedAnswers.length} saved answers</span></div>{chatSessions.length===0?<p className="agent-library-empty">Your conversations will appear here.</p>:chatSessions.map(session=><div className={"agent-history-row"+(session.id===activeChatId?" active":"")} key={session.id}><button type="button" onClick={()=>openChat(session)}><b>{session.title}</b><small>{new Date(session.updatedAt).toLocaleString()} · {session.messages.length} messages</small></button><button type="button" title="Rename" onClick={()=>renameChat(session)}>Rename</button><button type="button" title="Delete" onClick={()=>deleteChat(session.id)}>×</button></div>)}<div className="agent-library-tabs saved"><b>Saved answers</b></div>{savedAnswers.length===0?<p className="agent-library-empty">Save an answer to keep it here.</p>:savedAnswers.map(item=><div className="agent-history-row" key={item.id}><button type="button" onClick={()=>{setMessages(current=>[...current,{role:"assistant",content:item.content}]);setShowHistory(false);}}><b>{item.title}</b><small>{new Date(item.createdAt).toLocaleDateString()}</small></button><button type="button" title="Delete saved answer" onClick={()=>removeSaved(item.id)}>×</button></div>)}</section>}
@@ -313,28 +318,28 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
      <div className="nim-assistant-config-row"><label>Model ID<input list="agent-model-list" value={model} onChange={event=>setModel(event.target.value)} placeholder="Load models or enter an ID"/><datalist id="agent-model-list">{models.map(item=><option key={item.id} value={item.id}>{item.name||item.id}</option>)}</datalist></label><button type="button" onClick={()=>void loadModels()} disabled={loadingModels||!apiKey.trim()}>{loadingModels?<LoaderCircle className="nim-spin" size={15}/>:"Load models"}</button></div>
      <details className="nim-endpoint-settings"><summary>Advanced · OpenAI-compatible endpoint</summary><input value={endpoint} onChange={event=>setEndpoint(event.target.value)} placeholder={DEFAULT_URL}/><small>NVIDIA NIM is the default. Other OpenAI-compatible providers may work if they support function/tool calling and browser CORS.</small></details>
      <label className="nim-remember-key"><input type="checkbox" checked={remember} onChange={event=>setRemember(event.target.checked)}/> Remember key on this device</label>
-     <div className="agent-settings-actions"><button type="button" onClick={saveSettings}>Save settings</button><small>Key is sent securely through OpenCraft’s Worker to your chosen model endpoint; it is not stored by the Worker.</small></div>
+     <div className="agent-settings-actions"><button type="button" onClick={saveSettings}>Save settings</button><small>Sent to your provider through OpenCraft. Not stored by our Worker.</small></div>
     </>}
    </section>
    <section className="agent-tool-controls">
     <details className="agent-permissions">
-     <summary><span><Wrench size={13}/><b>Tools and data access</b></span><small>{webEnabled?"Web on":"Web off"} · {workspaceEnabled?"Workspace on":"Workspace off"} · Calculator on</small></summary>
+     <summary><span><Wrench size={13}/><b>Tools</b></span></summary>
      <div className="agent-permission-content">
-      <label><input type="checkbox" checked={webEnabled} onChange={event=>setWebEnabled(event.target.checked)}/><Globe size={13}/> Public web search and page reading</label>
-      <label><input type="checkbox" checked={workspaceEnabled} onChange={event=>setWorkspaceEnabled(event.target.checked)}/><BookOpen size={13}/> List, search, read and create workspace documents</label>
-      <label><input type="checkbox" checked={currentEnabled} onChange={event=>setCurrentEnabled(event.target.checked)}/><BookOpen size={13}/> Read the current document</label>
-      <small>Creating a task always asks first. Web pages are treated as untrusted content.</small>
+      <label><input type="checkbox" checked={webEnabled} onChange={event=>setWebEnabled(event.target.checked)}/><Globe size={13}/> Web search and pages</label>
+      <label><input type="checkbox" checked={workspaceEnabled} onChange={event=>setWorkspaceEnabled(event.target.checked)}/><BookOpen size={13}/> Workspace documents</label>
+      <label><input type="checkbox" checked={currentEnabled} onChange={event=>setCurrentEnabled(event.target.checked)}/><BookOpen size={13}/> Current document</label>
+      
      </div>
     </details>
    </section>
    <div className="nim-assistant-messages agent-messages">
-    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>What do you need help with?</b><p>Research the web, find a note, or plan your next action.</p><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&<div className="agent-answer-actions"><button type="button" onClick={()=>saveAnswer(message)}>Save answer</button>{onSaveNote&&<button type="button" onClick={()=>onSaveNote(message.content.trim().split("\n")[0].replace(/^#\s*/,"").slice(0,64)||"AI notes",message.content)}>Save to OpenCraft</button>}{onInsert&&index===messages.length-1&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</div>}</article>)}
+    {messages.length===0?<div className="nim-assistant-empty"><Sparkles size={22}/><b>What do you need help with?</b><div>{quickPrompts.map(item=><button type="button" key={item} onClick={()=>setPrompt(item)}>{item}</button>)}</div></div>:messages.map((message,index)=><article className={"nim-message "+message.role} key={index}><small>{message.role==="assistant"?"OpenCraft Agent":"You"}</small><p>{renderLinks(message.content)}</p>{message.activities?.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}{message.role==="assistant"&&<div className="agent-answer-actions"><button type="button" onClick={()=>saveAnswer(message)}>Save answer</button>{onSaveNote&&<button type="button" onClick={()=>onSaveNote(message.content.trim().split("\n")[0].replace(/^#\s*/,"").slice(0,64)||"AI notes",message.content)}>Save to OpenCraft</button>}{onInsert&&index===messages.length-1&&<button type="button" className="nim-insert-answer" onClick={()=>onInsert(message.content)}>Insert into document</button>}</div>}</article>)}
     {busy&&activities.length>0&&<div className="agent-live-tools">{activities.map(activity=><div className="agent-activity" key={activity.id}>{activity.status==="done"?<CheckCircle2 size={12}/>:activity.status==="error"?<AlertCircle size={12}/>:<LoaderCircle className="nim-spin" size={12}/>}<span>{activity.name.replace(/_/g," ")}{activity.detail?": "+activity.detail:""}</span></div>)}</div>}
     {activities.some(item=>item.status==="running")&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Using tools…</div>}
     {busy&&<div className="nim-loading"><LoaderCircle className="nim-spin" size={15}/> Thinking…</div>}
    </div>
    {error&&<p className="nim-error" role="alert">{error}</p>}{status&&<p className="nim-status" role="status">{status}</p>}
-   <form className="nim-assistant-compose" onSubmit={event=>void send(event)}><textarea value={prompt} onChange={event=>setPrompt(event.target.value)} rows={3} placeholder={solveMode?"Describe the problem. I’ll work through it step by step…":"Ask your agent to research, browse or act…"} disabled={busy}/><div className="agent-compose-bottom"><button type="button" className={"agent-solve-toggle"+(solveMode?" active":"")} onClick={()=>setSolveMode(value=>!value)}><Sparkles size={13}/> Solve mode {solveMode?"on":"off"}</button><span>Up to 6 tool rounds</span><button type="submit" disabled={busy||!prompt.trim()}>{busy?<LoaderCircle className="nim-spin" size={14}/>:<Sparkles size={14}/>} {solveMode?"Solve":"Run agent"}</button></div></form>
+   <form className="nim-assistant-compose" onSubmit={event=>void send(event)}><textarea value={prompt} onChange={event=>setPrompt(event.target.value)} onKeyDown={handleComposerKeyDown} rows={3} placeholder={solveMode?"Describe the problem…":"Message OpenCraft Agent…"} disabled={busy}/><div className="agent-compose-bottom"><button type="button" className={"agent-solve-toggle"+(solveMode?" active":"")} onClick={()=>setSolveMode(value=>!value)}><Sparkles size={13}/> Solve mode {solveMode?"on":"off"}</button><button type="submit" disabled={busy||!prompt.trim()}>{busy?<LoaderCircle className="nim-spin" size={14}/>:<Sparkles size={14}/>} {solveMode?"Solve":"Send"}</button></div></form>
   </aside>
  </div>;
 }
