@@ -36,19 +36,23 @@ async function agentApi(request: Request): Promise<Response> {
   if (action === "search") {
     const query = String(body.query || "").trim();
     if (!query || query.length > 500) return json({ error: "Search query must be between 1 and 500 characters" }, 400);
-    const upstream = await fetch("https://s.jina.ai/" + encodeURIComponent(query), {
-      headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: request.signal
-    });
-    return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    try {
+      const upstream = await fetch("https://s.jina.ai/" + encodeURIComponent(query), {
+        headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: request.signal
+      });
+      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    } catch { return json({ error: "The web-search service could not be reached. Try again shortly." }, 502); }
   }
 
   if (action === "read") {
     const target = publicHttpsUrl(String(body.url || ""));
     if (!target) return json({ error: "Only public HTTPS web pages can be read" }, 400);
-    const upstream = await fetch("https://r.jina.ai/" + target.href, {
-      headers: { Accept: "text/plain", "X-Return-Format": "markdown" }, signal: request.signal
-    });
-    return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    try {
+      const upstream = await fetch("https://r.jina.ai/" + target.href, {
+        headers: { Accept: "text/plain", "X-Return-Format": "markdown" }, signal: request.signal
+      });
+      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    } catch { return json({ error: "The page-reading service could not be reached. Try again shortly." }, 502); }
   }
 
   if (action !== "models" && action !== "chat") return json({ error: "Unknown agent API action" }, 404);
@@ -70,11 +74,13 @@ async function agentApi(request: Request): Promise<Response> {
     init.headers = { Authorization: authorization, Accept: "application/json", "Content-Type": "application/json" };
     init.body = JSON.stringify(body.request);
   }
-  const upstream = await fetch(target, init);
-  const headers = new Headers();
-  headers.set("Content-Type", upstream.headers.get("Content-Type") || "application/json");
-  headers.set("Cache-Control", "no-store");
-  return new Response(upstream.body, { status: upstream.status, headers });
+  try {
+    const upstream = await fetch(target, init);
+    const headers = new Headers();
+    headers.set("Content-Type", upstream.headers.get("Content-Type") || "application/json");
+    headers.set("Cache-Control", "no-store");
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch { return json({ error: "Could not connect to the selected AI provider. Check the endpoint and try again." }, 502); }
 }
 
 
