@@ -35,6 +35,10 @@ function numberedOrdinal(blocks:Block[],index:number){let count=1;for(let i=inde
 export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],onTextChange,externalCommand}:EditorProps){
  const [blocks,setBlocks]=useState<Block[]>(()=>[{id:"local-first",type:"paragraph",text:initialText}]);
  const [loaded,setLoaded]=useState(false),[dirty,setDirty]=useState(false);
+ const [saveStatus,setSaveStatus]=useState<"local"|"saving"|"saved"|"error">("local");
+ const [saveError,setSaveError]=useState("");
+ const [retryCount,setRetryCount]=useState(0);
+ const saveVersion=useRef(0);
  const [tagSuggestion,setTagSuggestion]=useState<TagSuggestion|null>(null),[slashSuggestion,setSlashSuggestion]=useState<SlashSuggestion|null>(null);
  const [slashIndex,setSlashIndex]=useState(0),[focusRequest,setFocusRequest]=useState<FocusRequest|null>(null),[focusedBlockId,setFocusedBlockId]=useState<string|null>(null);
  const lastCommandId=useRef<string|null>(null);
@@ -43,7 +47,7 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  const detectSlash=(blockId:string,text:string,cursor:number):SlashSuggestion|null=>{if(cursor!==text.length)return null;const match=text.match(/^\/([a-z]*)$/i);if(!match)return null;return {blockId,query:match[1].toLowerCase()};};
  const suggestOptions=(query:string)=>{const matching=knownTags.filter(tag=>tag.startsWith(query));return query&&knownTags.includes(query)?[query,...matching.filter(tag=>tag!==query).slice(0,5)]:matching.slice(0,6);};
  const slashOptions=(query:string)=>slashCommands.filter(command=>(command.key+" "+command.label+" "+command.description).toLowerCase().includes(query));
- const save=(next:Block[])=>{setBlocks(next);setDirty(true);try{localStorage.setItem("oc-blocks:"+documentId,JSON.stringify(next));}catch(error){console.warn("Local block backup failed",error);}onTextChange?.(documentId,next.map(block=>block.text).join("\n"));};
+ const save=(next:Block[])=>{setBlocks(next);setDirty(true);saveVersion.current+=1;try{localStorage.setItem("oc-blocks:"+documentId,JSON.stringify(next));setSaveError("");setSaveStatus(supabase&&workspaceId?"saving":"local");}catch(error){console.warn("Local block backup failed",error);setSaveStatus("error");setSaveError("Could not create a local recovery copy. Check browser storage space and permissions.");}onTextChange?.(documentId,next.map(block=>block.text).join("\n"));};
  const insertTag=(blockId:string,tag:string)=>{if(!tagSuggestion||tagSuggestion.blockId!==blockId)return;const block=blocks.find(item=>item.id===blockId);if(!block)return;const nextText=block.text.slice(0,tagSuggestion.start)+"#"+tag+" "+block.text.slice(tagSuggestion.end);save(blocks.map(item=>item.id===blockId?{...item,text:nextText}:item));setTagSuggestion(null);};
  const update=(id:string,patch:Partial<Block>)=>void save(blocks.map(b=>{if(b.id!==id)return b;const next={...b,...patch};if(next.type==="collection"&&!next.collection)next.collection=createCollectionData();return next;}));
  const add=(type:BlockType="paragraph")=>{const next=makeBlock(type);save([...blocks,next]);setFocusedBlockId(next.id);if(type!=="image"&&type!=="divider"&&type!=="collection")setFocusRequest({id:next.id,caret:0});};
@@ -85,17 +89,33 @@ export function DocumentEditor({documentId,workspaceId,initialText,knownTags=[],
  useEffect(()=>{
   if(!loaded||!dirty||!supabase||!workspaceId)return;
   const client=supabase;
+  const version=saveVersion.current;
+  let cancelled=false;
+  setSaveStatus("saving");
+  setSaveError("");
   const timeout=window.setTimeout(async()=>{
-   const rows=blocks.map((b,i)=>({id:b.id,document_id:documentId,type:b.type,content:{text:b.text,checked:!!b.checked,...(b.collection?{collection:b.collection}:{}),...(b.marks?{marks:b.marks}:{}),...(b.alignment?{alignment:b.alignment}:{}),...(b.imageUrl!==undefined?{imageUrl:b.imageUrl}:{}),...(b.imageAlt!==undefined?{imageAlt:b.imageAlt}:{})},position:i,updated_at:new Date().toISOString()}));
-   const ids=rows.map(b=>b.id),deletion=ids.length?client.from("document_blocks").delete().eq("document_id",documentId).not("id","in",`(${ids.join(",")})`):client.from("document_blocks").delete().eq("document_id",documentId);
-   const {error:deleteError}=await deletion;if(deleteError){console.error("Block deletion failed",deleteError);return;}
-   if(rows.length){const {error}=await client.from("document_blocks").upsert(rows);if(error){console.error("Block save failed",error);return;}}setDirty(false);
+   try{
+    const rows=blocks.map((b,i)=>({id:b.id,document_id:documentId,type:b.type,content:{text:b.text,checked:!!b.checked,...(b.collection?{collection:b.collection}:{}),...(b.marks?{marks:b.marks}:{}),...(b.alignment?{alignment:b.alignment}:{}),...(b.imageUrl!==undefined?{imageUrl:b.imageUrl}:{}),...(b.imageAlt!==undefined?{imageAlt:b.imageAlt}:{})},position:i,updated_at:new Date().toISOString()}));
+    if(rows.length){
+     const {error:saveError}=await client.from("document_blocks").upsert(rows);
+     if(saveError)throw saveError;
+    }
+    const ids=rows.map(b=>b.id);
+    const deletion=ids.length?client.from("document_blocks").delete().eq("document_id",documentId).not("id","in",`(${ids.join(",")})`):client.from("document_blocks").delete().eq("document_id",documentId);
+    const {error:deleteError}=await deletion;
+    if(deleteError)throw deleteError;
+    if(!cancelled&&version===saveVersion.current){setDirty(false);setSaveStatus("saved");setSaveError("");}
+   }catch(error){
+    console.error("Block cloud save failed",error);
+    if(!cancelled&&version===saveVersion.current){setSaveStatus("error");setSaveError("Cloud save failed. Your latest edits remain in this browser. Retry to sync.");}
+   }
   },650);
-  return()=>window.clearTimeout(timeout);
- },[blocks,loaded,dirty,documentId,workspaceId]);
+  return()=>{cancelled=true;window.clearTimeout(timeout);};
+ },[blocks,loaded,dirty,documentId,workspaceId,retryCount]);
 
  if(!loaded)return <div className="block-loading">Loading document blocks…</div>;
  return <div className="block-editor">
+  <div className={"block-save-status "+saveStatus} role="status" aria-live="polite"><span>{saveStatus==="saving"?"Saving…":saveStatus==="saved"?"Saved to workspace":saveStatus==="error"?(saveError||"Save failed"):"Saved on this device"}</span>{saveStatus==="error"&&supabase&&workspaceId&&<button type="button" onClick={()=>setRetryCount(value=>value+1)}>Retry sync</button>}</div>
   {blocks.map((block,index)=>{
    const options=slashSuggestion?.blockId===block.id?slashOptions(slashSuggestion.query):[];
    const style={fontWeight:block.marks?.bold?700:undefined,fontStyle:block.marks?.italic?"italic":undefined,textDecoration:block.marks?.underline?"underline":undefined,textAlign:block.alignment??"left"} as const;
