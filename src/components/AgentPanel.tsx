@@ -98,6 +98,7 @@ function calculateExpression(source:string):number{
  if(!Number.isFinite(result))throw new Error("The result is not a finite number.");
  return result;
 }
+async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask"|"onSaveNote">,workspaceEnabled:boolean,currentEnabled:boolean){
  if(name==="calculate"){
   const expression=String(args.expression||"");
   const result=calculateExpression(expression);
@@ -107,7 +108,6 @@ function calculateExpression(source:string):number{
   const now=new Date();const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"local timezone";
   return {iso:now.toISOString(),local:now.toLocaleString(undefined,{dateStyle:"full",timeStyle:"long"}),timezone};
  }
-async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask"|"onSaveNote">,workspaceEnabled:boolean,currentEnabled:boolean){
  if(name==="search_web"){
   const query=String(args.query||"").trim();if(!query)throw new Error("A search query is required.");
   const response=await agentRequest("search",{query});
@@ -313,7 +313,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
      <div className="nim-assistant-config-row"><label>Model ID<input list="agent-model-list" value={model} onChange={event=>setModel(event.target.value)} placeholder="Load models or enter an ID"/><datalist id="agent-model-list">{models.map(item=><option key={item.id} value={item.id}>{item.name||item.id}</option>)}</datalist></label><button type="button" onClick={()=>void loadModels()} disabled={loadingModels||!apiKey.trim()}>{loadingModels?<LoaderCircle className="nim-spin" size={15}/>:"Load models"}</button></div>
      <details className="nim-endpoint-settings"><summary>Advanced · OpenAI-compatible endpoint</summary><input value={endpoint} onChange={event=>setEndpoint(event.target.value)} placeholder={DEFAULT_URL}/><small>NVIDIA NIM is the default. Other OpenAI-compatible providers may work if they support function/tool calling and browser CORS.</small></details>
      <label className="nim-remember-key"><input type="checkbox" checked={remember} onChange={event=>setRemember(event.target.checked)}/> Remember key on this device</label>
-     <div className="agent-settings-actions"><button type="button" onClick={saveSettings}>Save settings</button><small>Key is sent directly from this browser to your chosen model endpoint.</small></div>
+     <div className="agent-settings-actions"><button type="button" onClick={saveSettings}>Save settings</button><small>Key is sent securely through OpenCraft’s Worker to your chosen model endpoint; it is not stored by the Worker.</small></div>
     </>}
    </section>
    <section className="agent-tool-controls">
