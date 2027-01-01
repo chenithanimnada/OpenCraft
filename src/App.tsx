@@ -78,19 +78,41 @@ export default function App(){
   for(const row of blockRows??[]){const text=String((row.content as any)?.text??"");blockTextByDocument[row.document_id]=(blockTextByDocument[row.document_id]?(blockTextByDocument[row.document_id]+"\n"):"")+text;}
  }
  let folderRows=foldersResult.data??[];if(!folderRows.length){const localDocs=stored<Doc[]>("oc-docs:"+wid,[]);const names=[...new Set(localDocs.map(d=>d.folder).filter(Boolean))];if(names.length){const seededFolders=await client.from("folders").insert(names.map((name,i)=>({workspace_id:wid,name,position:i,created_by:authUser.id}))).select("id,name");if(seededFolders.data)folderRows=seededFolders.data;}}setFolders(folderRows);localStorage.setItem("oc-folders:"+wid,JSON.stringify(folderRows));if(docsResult.data){if(docsResult.data.length){const mappedDocs:Doc[]=docsResult.data.map((d:any)=>({id:d.id,title:d.title,folder:d.content?.is_template?"My Templates":folderRows.find(f=>f.id===d.folder_id)?.name||"Unsorted",folderId:d.content?.is_template?null:d.folder_id,emoji:d.icon||"📄",excerpt:d.content?.text||"",favorite:d.is_favorite,isTemplate:!!d.content?.is_template,tagText:blockTextByDocument[d.id]??d.content?.text??"",dailyNoteDate:d.content?.daily_note_date??undefined,style:d.content?.style?{...defaultDocumentStyle,...d.content.style}:undefined}));setDocs(mappedDocs);localStorage.setItem("oc-docs:"+wid,JSON.stringify(mappedDocs));const mappedContent=Object.fromEntries(docsResult.data.map((d:any)=>[d.id,d.content?.text||""]));setContent(mappedContent);localStorage.setItem("oc-content:"+wid,JSON.stringify(mappedContent));}else{const localDocs=stored<Doc[]>("oc-docs:"+wid,[]);if(localDocs.length){const seeded=localDocs.map(d=>({...d,id:crypto.randomUUID(),folderId:folderRows.find(f=>f.name===d.folder)?.id??null,excerpt:d.excerpt,tagText:d.tagText??d.excerpt}));setDocs(seeded);localStorage.setItem("oc-docs:"+wid,JSON.stringify(seeded));await client.from("documents").insert(seeded.map(d=>({id:d.id,workspace_id:wid,folder_id:d.folderId,title:d.title,icon:d.emoji,content:{text:d.excerpt,is_template:!!d.isTemplate,...(d.dailyNoteDate?{daily_note_date:d.dailyNoteDate}:{})},is_favorite:!!d.favorite,created_by:authUser.id,updated_by:authUser.id})));}else{setDocs([]);setContent({});}}}if(tasksResult.error){setTaskSyncStatus("error");setTaskSyncError("Could not load tasks from the workspace: "+tasksResult.error.message);}else if(tasksResult.data){
- if(tasksResult.data.length){
-  const mappedTasks:Task[]=tasksResult.data.map((task:any)=>{const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};});
-  setTasks(mappedTasks);localStorage.setItem("oc-tasks:"+wid,JSON.stringify(mappedTasks));setTaskSyncStatus("synced");setTaskSyncError("");pendingTaskDeletesRef.current=[];
- }else{
-  const localTasks=stored<Task[]>("oc-tasks:"+wid,[]);
-  const seededTasks=localTasks.map(task=>({...task}));
-  setTasks(seededTasks);localStorage.setItem("oc-tasks:"+wid,JSON.stringify(seededTasks));
-  if(seededTasks.length){
-   const rows=seededTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null}));
-   const {error:seedError}=await client.from("tasks").upsert(rows);
-   if(seedError){setTaskSyncStatus("error");setTaskSyncError("Local tasks could not be copied to the workspace: "+seedError.message);}else{setTaskSyncStatus("synced");setTaskSyncError("");}
-  }else{setTaskSyncStatus("synced");setTaskSyncError("");}
+ const workspaceTaskKey="oc-tasks:"+wid;
+ const legacyOwnerKey="oc-tasks-legacy-owner";
+ const legacyOwner=localStorage.getItem(legacyOwnerKey);
+ const mayImportLegacy=!legacyOwner||legacyOwner===authUser.id;
+ const legacyTasks=mayImportLegacy?stored<Task[]>("oc-tasks",[]):[];
+ let localDeletes:string[]=[];
+ try{const value=JSON.parse(localStorage.getItem("oc-task-deletes:"+wid)||"[]");if(Array.isArray(value))localDeletes=value.filter((id:any)=>typeof id==="string");}catch{}
+ pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...localDeletes])];
+ const localTasks=stored<Task[]>(workspaceTaskKey,[]);
+ const localById=new Map<string,Task>();
+ [...localTasks,...legacyTasks].forEach(task=>{if(task&&typeof task.id==="string"&&typeof task.title==="string"&&!localById.has(task.id))localById.set(task.id,task);});
+ const databaseTasks=tasksResult.data.filter((task:any)=>!pendingTaskDeletesRef.current.includes(task.id));
+ const databaseIds=new Set(databaseTasks.map((task:any)=>task.id));
+ const missingLocalTasks=[...localById.values()].filter(task=>!databaseIds.has(task.id)&&!pendingTaskDeletesRef.current.includes(task.id));
+ const toUpsert=missingLocalTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null}));
+ let localImportError: any = null;
+ if(toUpsert.length){const {error}=await client.from("tasks").upsert(toUpsert);localImportError=error;}
+ if(localImportError){setTaskSyncStatus("error");setTaskSyncError("Some tasks saved on this device could not be imported into the workspace: "+localImportError.message);}
+ else if(pendingTaskDeletesRef.current.length){
+  const deleteIds=[...pendingTaskDeletesRef.current];
+  const {error}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",deleteIds);
+  if(error){setTaskSyncStatus("error");setTaskSyncError("Tasks marked for deletion are still waiting to sync: "+error.message);}
+  else{pendingTaskDeletesRef.current=[];try{localStorage.removeItem("oc-task-deletes:"+wid);}catch{}}
  }
+ const allTaskRows=[...databaseTasks,...(!localImportError?toUpsert:[])];
+ const mappedTasks:Task[]=allTaskRows.map((task:any)=>{
+  const scheduledDate=task.scheduled_at??task.dueDate??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
+  return {id:task.id,title:task.title,done:!!(task.completed_at??task.done),date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??task.deadlineDate??undefined,reminderAt:task.reminder_at??task.reminderAt??undefined,repeatRule:task.repeat_rule??task.repeatRule??undefined,documentId:task.document_id??task.documentId??undefined};
+ }).filter(task=>!pendingTaskDeletesRef.current.includes(task.id));
+ setTasks(mappedTasks);
+ try{localStorage.setItem(workspaceTaskKey,JSON.stringify(mappedTasks));}catch(error){console.warn("Workspace task cache update failed",error);}
+ if(!localImportError&&!pendingTaskDeletesRef.current.length){
+  setTaskSyncStatus("synced");setTaskSyncError("");
+  if(legacyTasks.length){try{localStorage.setItem(legacyOwnerKey,authUser.id);}catch{}}
+ }else if(!localImportError&&pendingTaskDeletesRef.current.length){setTaskSyncStatus("error");}
 }if(publishedResult.data)setPublishedPages(publishedResult.data.map((page:any)=>({id:page.id,documentId:page.document_id,title:page.title,slug:page.slug,isPublished:!!page.is_published,publishedAt:page.published_at})));else setPublishedPages([]);if(noticesResult.data)setNotices(noticesResult.data.map((n:any)=>({id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at})));if(prefsResult.data){setInAppEnabled(prefsResult.data.in_app_enabled);setBrowserEnabled(prefsResult.data.browser_enabled);setEmailEnabled(prefsResult.data.email_enabled);}})();return()=>{alive=false;};},[authUser,workspaceId]);
  useEffect(()=>{const client=supabase;if(!client||!authUser||!inAppEnabled)return;const channel=client.channel("opencraft-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+authUser.id},payload=>{const n=payload.new as any;setNotices(v=>[{id:n.id,title:n.title,detail:n.body||"",read:!!n.read_at},...v]);if(browserEnabled&&"Notification" in window&&Notification.permission==="granted")new Notification(n.title,{body:n.body||"OpenCraft notification"});}).subscribe();return()=>{void client.removeChannel(channel);};},[authUser,inAppEnabled,browserEnabled]);
  useEffect(()=>{
@@ -149,6 +171,7 @@ export default function App(){
   const nextIds=new Set(v.map(task=>task.id));
   const removedIds=tasks.filter(task=>!nextIds.has(task.id)).map(task=>task.id);
   pendingTaskDeletesRef.current=[...new Set([...pendingTaskDeletesRef.current,...removedIds])];
+  if(workspaceId){try{localStorage.setItem("oc-task-deletes:"+workspaceId,JSON.stringify(pendingTaskDeletesRef.current));}catch(error){console.warn("Task deletion recovery marker could not be saved",error);}}
   setTasks(v);
   try{localStorage.setItem(storageKey,JSON.stringify(v));}catch(error){console.error("Local task save failed",error);setTaskSyncStatus("error");setTaskSyncError("Could not save tasks on this device. Browser storage may be full.");}
   if(!supabase||!workspaceId){setTaskSyncStatus("local");if(!supabase)setTaskSyncError("Tasks are stored on this device only. Configure Supabase to sync across devices.");return;}
@@ -159,7 +182,7 @@ export default function App(){
   const sync=taskSyncQueueRef.current.catch(()=>undefined).then(async()=>{
    if(rows.length){const {error}=await client.from("tasks").upsert(rows);if(error)throw error;}
    const deletedIds=[...pendingTaskDeletesRef.current];
-   if(deletedIds.length){const {error}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",deletedIds);if(error)throw error;pendingTaskDeletesRef.current=pendingTaskDeletesRef.current.filter(id=>!deletedIds.includes(id));}
+   if(deletedIds.length){const {error}=await client.from("tasks").delete().eq("workspace_id",wid).in("id",deletedIds);if(error)throw error;pendingTaskDeletesRef.current=pendingTaskDeletesRef.current.filter(id=>!deletedIds.includes(id));try{if(pendingTaskDeletesRef.current.length)localStorage.setItem("oc-task-deletes:"+wid,JSON.stringify(pendingTaskDeletesRef.current));else localStorage.removeItem("oc-task-deletes:"+wid);}catch(storageError){console.warn("Task deletion recovery marker cleanup failed",storageError);}}
    setTaskSyncStatus("synced");setTaskSyncError("");
   }).catch(error=>{
    console.error("Task workspace sync failed",error);
