@@ -3466,3 +3466,25 @@ button.top-search{font-family:inherit;font-size:11px;text-align:left;cursor:poin
 .block-ai-dialog>footer button{min-height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--line-strong);border-radius:7px;background:var(--text);color:var(--surface);font-size:11px;font-weight:600;cursor:pointer}
 .block-ai-dialog>footer button.secondary{background:var(--surface);color:var(--text)}
 @media(max-width:620px){.ai-config-grid{grid-template-columns:1fr}.ai-config-card>header{padding:13px}.ai-config-fields{padding:13px}.block-ai-dialog{padding:14px}.block-ai-dialog>footer{justify-content:stretch}.block-ai-dialog>footer button{flex:1}}
+
+/* Gemini Live WebRTC controls */
+.agent-live-card{display:grid;gap:9px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.agent-live-card.active{background:color-mix(in srgb,#3d9a78 7%,var(--surface))}
+.agent-live-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-live-heading>span{display:inline-flex;align-items:center;gap:7px;color:var(--text);font-size:12px}
+.agent-live-heading>span svg{color:#458c79}
+.agent-live-heading>small{color:var(--text-tertiary);font-size:10px;font-weight:600}
+.agent-live-card>p{margin:0;color:var(--text-secondary);font-size:10px;line-height:1.5}
+.agent-live-actions{display:flex;align-items:center;gap:7px}
+.agent-live-actions button{min-height:31px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:var(--text);color:var(--surface);font-size:11px;font-weight:600;cursor:pointer}
+.agent-live-actions button.settings{background:var(--surface);color:var(--text-secondary)}
+.agent-live-actions button.stop{background:#a83b35;border-color:#a83b35;color:#fff}
+.agent-live-actions button:disabled{opacity:.55;cursor:not-allowed}
+.agent-live-status{color:var(--text-secondary)!important;font-size:10px!important}
+.agent-live-error{padding:8px 9px;border:1px solid #d8aaa3;border-radius:7px;background:color-mix(in srgb,#cf6256 8%,var(--surface));color:#a13e36!important;font-size:10px!important;line-height:1.45}
+.agent-live-captions{display:grid;gap:7px;max-height:175px;overflow:auto;padding-top:3px}
+.agent-live-captions p{display:grid;gap:2px;margin:0;padding:7px 8px;border-radius:7px;background:var(--workspace-bg);color:var(--text);font-size:11px;line-height:1.45}
+.agent-live-captions p b{color:var(--text-tertiary);font-size:9px;text-transform:uppercase;letter-spacing:.05em}
+.agent-live-captions p.user{border-left:2px solid var(--accent-strong)}
+.agent-live-captions p.model{border-left:2px solid #458c79}
+.agent-live-card audio{width:0;height:0;opacity:0;pointer-events:none}
