@@ -41,7 +41,7 @@ function htmlText(html: string): string {
 
 
 function htmlAttribute(tag: string, name: string): string {
-  const pattern = new RegExp("(?:^|\\\\s)" + name + "\\\\s*=\\\\s*(?:\\\"([^\\\"]*)\\\"|'([^']*)'|([^\\\\s>]+))", "i");
+  const pattern = new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i");
   const match = tag.match(pattern);
   return decodeEntities(match?.[1] || match?.[2] || match?.[3] || "");
 }
@@ -49,9 +49,9 @@ function htmlAttribute(tag: string, name: string): string {
 function extractSearchResults(html: string, baseUrl: string): Array<{ title: string; url: string }> {
   const results: Array<{ title: string; url: string }> = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)) {
     const anchor = match[0];
-    const openTag = anchor.match(/^<a\\b[^>]*>/i)?.[0] || "";
+    const openTag = anchor.match(/^<a\b[^>]*>/i)?.[0] || "";
     const href = htmlAttribute(openTag, "href");
     if (!href) continue;
     try {
@@ -65,7 +65,7 @@ function extractSearchResults(html: string, baseUrl: string): Array<{ title: str
         if (encoded.startsWith("a1")) {
           try {
             const decoded = atob(encoded.slice(2));
-            if (/^https?:\\/\\//i.test(decoded)) destination = decoded;
+            if (/^https?:\/\//i.test(decoded)) destination = decoded;
           } catch { /* Keep the original URL when Bing's redirect cannot be decoded. */ }
         }
       }
@@ -76,7 +76,7 @@ function extractSearchResults(html: string, baseUrl: string): Array<{ title: str
           host === "bing.com" || host.endsWith(".bing.com") ||
           host === "duckduckgo.com" || host.endsWith(".duckduckgo.com") ||
           host === "search.brave.com" || host === "search.yahoo.com") continue;
-      const title = htmlText(anchor).replace(/\\s+/g, " ").trim();
+      const title = htmlText(anchor).replace(/\s+/g, " ").trim();
       if (title.length < 4) continue;
       const key = safe.href.replace(/#.*$/, "");
       if (seen.has(key)) continue;
@@ -158,12 +158,12 @@ async function agentApi(request: Request): Promise<Response> {
           return new Response(output, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
         }
         failures.push(provider.name + " returned no usable results");
-      } catch (error) {
+      } catch {
         failures.push(provider.name + " could not be reached");
       }
     }
 
-    // A clearly labelled, keyless reference fallback is better than pretending the whole web was searched.
+    // Clearly labelled, keyless reference fallback; it does not claim to search the whole web.
     try {
       const wikipediaUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=6&srsearch=" + encoded;
       const fallback = await fetch(wikipediaUrl, { headers: { Accept: "application/json" }, signal: request.signal });
@@ -177,7 +177,7 @@ async function agentApi(request: Request): Promise<Response> {
           return new Response(output, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
         }
       }
-    } catch { /* The search failure below explains that no provider returned results. */ }
+    } catch { /* The error below explains that no provider returned results. */ }
 
     return json({ error: "No keyless search provider returned results. Providers tried: " + failures.join("; ") }, 502);
   }
@@ -205,13 +205,13 @@ async function agentApi(request: Request): Promise<Response> {
         }
         if (!upstream.ok) return json({ error: "Page returned HTTP " + upstream.status }, 502);
         const type = upstream.headers.get("Content-Type") || "";
-        const readableType = /^(text\\/(html|plain|markdown|xml)|application\\/(xhtml\\+xml|xml|json))(?:\\s*;|$)/i.test(type);
+        const readableType = /^(text\/(html|plain|markdown|xml)|application\/(xhtml\+xml|xml|json))(?:\s*;|$)/i.test(type);
         if (type && !readableType) return json({ error: "This page is not a readable text or HTML document (" + type.split(";")[0] + ")" }, 415);
         const raw = await readLimitedText(upstream, 1000000);
-        const isHtml = /text\\/html|application\\/xhtml\\+xml/i.test(type) || /^\\s*<!doctype html|^\\s*<html\\b/i.test(raw);
+        const isHtml = /text\/html|application\/xhtml\+xml/i.test(type) || /^\s*<!doctype html|^\s*<html\b/i.test(raw);
         const content = (isHtml ? htmlText(raw) : raw.trim()).slice(0, 18000);
         if (!content) return json({ error: "Page contains no readable text" }, 502);
-        return new Response("Source URL: " + target.href + "\\n\\n" + content, {
+        return new Response("Source URL: " + target.href + "\n\n" + content, {
           headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
         });
       }
