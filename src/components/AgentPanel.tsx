@@ -8,7 +8,7 @@ type ChatMessage={role:"user"|"assistant";content:string;activities?:ToolActivit
 type ChatSession={id:string;title:string;messages:ChatMessage[];apiHistory:any[];updatedAt:number};
 type SavedAnswer={id:string;title:string;content:string;createdAt:number};
 type Model={id:string;name?:string};
-type Props={documentTitle:string;documentText:string;documents:AgentDoc[];onClose:()=>void;onInsert?:(value:string)=>void;onCreateTask:(title:string,dueDate?:string)=>void;onSaveNote?:(title:string,content:string)=>void};
+type Props={documentTitle:string;documentText:string;documents:AgentDoc[];onClose:()=>void;onInsert?:(value:string)=>void;onCreateTask:(title:string,dueDate?:string)=>void;onSaveNote?:(title:string,content:string)=>void;onCreateDocument?:(title:string,content:string)=>void};
 type ToolCall={id:string;type:"function";function:{name:string;arguments:string}};
 const DEFAULT_URL="https://integrate.api.nvidia.com/v1";
 const KEY="oc-agent-api-key",MODEL="oc-agent-model",BASE="oc-agent-base-url",REMEMBER="oc-agent-remember";
@@ -98,7 +98,7 @@ function calculateExpression(source:string):number{
  if(!Number.isFinite(result))throw new Error("The result is not a finite number.");
  return result;
 }
-async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask"|"onSaveNote">,workspaceEnabled:boolean,currentEnabled:boolean){
+async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"documentText"|"documents"|"onCreateTask"|"onSaveNote"|"onCreateDocument">,workspaceEnabled:boolean,currentEnabled:boolean){
  if(name==="calculate"){
   const expression=String(args.expression||"");
   const result=calculateExpression(expression);
@@ -126,14 +126,14 @@ async function runTool(name:string,args:any,props:Pick<Props,"documentTitle"|"do
  }
  if(name==="create_document"){
   if(!workspaceEnabled)throw new Error("Workspace tools are disabled by the user.");
-  if(!props.onSaveNote)throw new Error("Document creation is unavailable.");
+  if(!props.onCreateDocument)throw new Error("Document creation is unavailable.");
   const title=String(args.title||"").trim().slice(0,80);
   const content=String(args.content||"").trim();
   if(!title||!content)throw new Error("A title and document content are required.");
   if(content.length>20000)throw new Error("Document content is limited to 20,000 characters.");
   const approved=window.confirm("Create this document in OpenCraft?\n\n"+title+"\n\n"+content.slice(0,400));
   if(!approved)return "The user declined. No document was created.";
-  props.onSaveNote(title,content);
+  props.onCreateDocument(title,content);
   return "Document creation was submitted to OpenCraft: "+title;
  }
  if(name==="search_workspace"){
@@ -268,7 +268,7 @@ export function AgentPanel({documentTitle,documentText,documents,onClose,onInser
       const activity:ToolActivity={id:call.id,name,detail,status:"running"};
       toolEvents.push(activity);setActivities([...toolEvents]);
       try{
-       const result=await runTool(name,args,{documentTitle,documentText,documents,onCreateTask,onSaveNote},workspaceEnabled,currentEnabled);
+       const result=await runTool(name,args,{documentTitle,documentText,documents,onCreateTask,onSaveNote,onCreateDocument},workspaceEnabled,currentEnabled);
        const serialized=typeof result==="string"?result:JSON.stringify(result);
        transcript.push({role:"tool",tool_call_id:call.id,name,content:serialized.slice(0,19000)});
        activity.status="done";setActivities([...toolEvents]);
