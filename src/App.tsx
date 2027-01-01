@@ -86,7 +86,7 @@ export default function App(){
   const seededTasks=localTasks.map(task=>({...task}));
   setTasks(seededTasks);localStorage.setItem("oc-tasks:"+wid,JSON.stringify(seededTasks));
   if(seededTasks.length){
-   const rows=seededTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null,created_by:authUser.id}));
+   const rows=seededTasks.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null}));
    const {error:seedError}=await client.from("tasks").upsert(rows);
    if(seedError){setTaskSyncStatus("error");setTaskSyncError("Local tasks could not be copied to the workspace: "+seedError.message);}else{setTaskSyncStatus("synced");setTaskSyncError("");}
   }else{setTaskSyncStatus("synced");setTaskSyncError("");}
@@ -100,19 +100,23 @@ export default function App(){
   let alive=true;
   const refreshTasks=()=>{
    const refresh=taskRefreshQueueRef.current.catch(()=>undefined).then(async()=>{
-    await taskSyncQueueRef.current.catch(()=>undefined);
-    const version=taskLocalVersionRef.current;
-    const {data,error}=await client.from("tasks").select("*").eq("workspace_id",wid).order("created_at",{ascending:false});
-    if(!alive||version!==taskLocalVersionRef.current)return;
-    if(error){setTaskSyncStatus("error");setTaskSyncError("Live task refresh failed: "+error.message);return;}
-    const mappedTasks:Task[]=(data??[]).map((task:any)=>{
-     const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
-     return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};
-    });
-    setTasks(mappedTasks);
-    try{localStorage.setItem("oc-tasks:"+wid,JSON.stringify(mappedTasks));}
-    catch(storageError){console.error("Live task local cache update failed",storageError);}
-    setTaskSyncStatus("synced");setTaskSyncError("");
+    try{
+     await taskSyncQueueRef.current.catch(()=>undefined);
+     const version=taskLocalVersionRef.current;
+     const {data,error}=await client.from("tasks").select("*").eq("workspace_id",wid).order("created_at",{ascending:false});
+     if(!alive||version!==taskLocalVersionRef.current)return;
+     if(error)throw error;
+     const mappedTasks:Task[]=(data??[]).map((task:any)=>{
+      const scheduledDate=task.scheduled_at??(task.due_at?localDateKey(new Date(task.due_at)):undefined);
+      return {id:task.id,title:task.title,done:!!task.completed_at,date:taskDateLabel(scheduledDate),dueDate:scheduledDate,deadlineDate:task.deadline_at??undefined,reminderAt:task.reminder_at??undefined,repeatRule:task.repeat_rule??undefined,documentId:task.document_id??undefined};
+     });
+     setTasks(mappedTasks);
+     try{localStorage.setItem("oc-tasks:"+wid,JSON.stringify(mappedTasks));}
+     catch(storageError){console.error("Live task local cache update failed",storageError);}
+     setTaskSyncStatus("synced");setTaskSyncError("");
+    }catch(error){
+     if(alive){setTaskSyncStatus("error");setTaskSyncError(error instanceof Error?"Live task refresh failed: "+error.message:"Live task refresh failed.");}
+    }
    });
    taskRefreshQueueRef.current=refresh;
   };
@@ -136,7 +140,6 @@ export default function App(){
    window.removeEventListener("focus",onFocus);
    document.removeEventListener("visibilitychange",onVisibility);
    void client.removeChannel(channel);
-   setTaskLiveStatus("disconnected");
   };
  },[authUser,workspaceId]);
  const saveDocs=(v:Doc[])=>{persist(workspaceId?"oc-docs:"+workspaceId:"oc-docs",v,setDocs);if(supabase&&workspaceId){const rows=v.map(d=>({id:d.id,workspace_id:workspaceId,title:d.title,folder_id:d.folderId??null,icon:d.emoji,content:{text:content[d.id]??d.excerpt,is_template:!!d.isTemplate,...(d.dailyNoteDate?{daily_note_date:d.dailyNoteDate}:{}),...(d.style?{style:d.style}:{})},is_favorite:!!d.favorite,updated_by:authUser?.id,updated_at:new Date().toISOString()}));supabase.from("documents").upsert(rows).then(({error})=>{if(error)console.error("Document save failed",error);});}};
@@ -151,7 +154,7 @@ export default function App(){
   if(!supabase||!workspaceId){setTaskSyncStatus("local");if(!supabase)setTaskSyncError("Tasks are stored on this device only. Configure Supabase to sync across devices.");return;}
   const client=supabase;
   const wid=workspaceId;
-  const rows=v.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null,created_by:authUser?.id,updated_at:new Date().toISOString()}));
+  const rows=v.map(task=>({id:task.id,workspace_id:wid,title:task.title,completed_at:task.done?new Date().toISOString():null,due_at:task.dueDate?new Date(task.dueDate+"T12:00:00").toISOString():null,scheduled_at:task.dueDate??null,deadline_at:task.deadlineDate??null,reminder_at:task.reminderAt??null,repeat_rule:task.repeatRule??null,document_id:task.documentId??null,updated_at:new Date().toISOString()}));
   setTaskSyncStatus("saving");setTaskSyncError("");
   const sync=taskSyncQueueRef.current.catch(()=>undefined).then(async()=>{
    if(rows.length){const {error}=await client.from("tasks").upsert(rows);if(error)throw error;}
